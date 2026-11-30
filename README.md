@@ -1,0 +1,132 @@
+# Drums
+
+Leitor de música para iPhone (e computador) que toca as músicas de uma pasta do **Google Drive**. É uma app web: não precisa da App Store, abre no browser e pode ser instalada no ecrã principal.
+
+**Abrir:** https://sense01.github.io/Musica/
+
+Versão atual: **34**
+
+---
+
+## Instalar no iPhone
+
+1. Abre o endereço acima no **Safari**.
+2. Toca em **Partilhar** → **Adicionar ao ecrã principal**.
+3. Abre a app a partir do ícone **Drums**.
+
+As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com internet. A versão instalada aparece no fundo da página **Drive**.
+
+## Configurar o Google Drive
+
+1. No [Google Cloud Console](https://console.cloud.google.com/), cria uma **chave de API** com a **Drive API** ativa.
+   Restringe a chave ao site `sense01.github.io/*` e só à Drive API.
+2. Põe as músicas numa pasta do Drive e partilha-a como **«Qualquer pessoa com a ligação»**.
+3. Na app, abre **Drive**, cola a chave e a ligação da pasta e toca em **Guardar e sincronizar**.
+
+### Nomes dos ficheiros
+
+- Formato recomendado: `Artista - Título.mp3` (também `m4a`, `aac`, `wav`, `flac`, `ogg`, `opus`).
+- Números no início são ignorados: `173 - Artista - Título.mp3` e `01. Título.mp3` funcionam.
+- Se o ficheiro tiver etiquetas (ID3), o título, o artista, o álbum, o número da faixa e a capa vêm das etiquetas.
+- Letras: um ficheiro `.lrc` com o mesmo nome do áudio, na mesma pasta.
+
+---
+
+## Funcionalidades
+
+### Biblioteca
+- **Ouvir agora:** ouvidas recentemente e adicionadas recentemente; cada secção toca a sua própria lista.
+- **Músicas:** ordenar por nome, artista ou mais recentes; botão **Atualizar**.
+- **Sincronização automática** com o Drive a cada minuto e sempre que a app volta a abrir.
+- **Álbuns**, a partir das etiquetas dos ficheiros.
+- **Playlists:** criar, renomear, apagar, adicionar e remover músicas.
+- **Favoritas** (♥).
+- **Fila:** «Tocar a seguir» e «Adicionar à fila»; tocar numa música da fila salta para ela sem apagar o resto.
+
+### Artistas
+- **Página de cada artista** com todas as músicas onde o nome aparece: a solo, em colaboração («A, B», «A x B») e em participações no título («feat.», «part.», «com»).
+- Duplas como «Felipe & Rodrigo» ficam juntas; «A & B» só é separado se um deles também tiver músicas a solo.
+- **Fotos dos artistas** (Deezer); sem foto, usa a capa de uma música do artista.
+- **Tocar tudo** e **Aleatório**; contagem de músicas e de colaborações.
+- O **nome do artista é clicável** no leitor; o menu ⋯ de cada música tem «Ver …» para cada artista.
+
+### Pesquisa
+- Ignora acentos e a ordem das palavras («joao pos» encontra «Pós – João Gustavo e Murilo»).
+- Secção **Artistas** com os cantores encontrados.
+- **Filtro por cantor** nos resultados.
+- A pesquisa fica guardada ao voltar de uma página de artista.
+
+### Leitor
+- Mini-leitor, leitor em ecrã inteiro (fecha com a seta ou arrastando para baixo) e barra de cima no computador.
+- Aleatório, repetir (uma música / tudo), temporizador de sono (15–60 min ou no fim da música), velocidade (0,75×–2×), AirPlay.
+- **Ecrã bloqueado, Centro de Controlo, CarPlay e botões do volante:** título, artista, capa e controlos (através do Media Session do iPhone).
+- **Letras** sincronizadas: ficheiro `.lrc` no Drive, depois lrclib.net, depois as etiquetas do ficheiro. Tocar numa linha salta para esse momento.
+- **Transferir** a música para o aparelho.
+- Atalhos de teclado no computador: Espaço (tocar/pausa), ← → (10 s), Enter, Esc.
+- Se uma música falhar, a app tenta outra vez, passa à seguinte e regista a causa em **Drive → Registo de falhas de reprodução**.
+
+### Capas
+- Primeiro as capas guardadas dentro dos ficheiros; se não houver, procura no **Deezer**, depois no **iTunes**, depois no **MusicBrainz**.
+- Só aceita capas em que o artista e o título coincidem (tolera pequenas diferenças no título).
+- **Escolher capa…** no menu ⋯ de cada música, com várias opções; também dá para remover.
+- **Voltar a procurar capas em falta** e contador de capas em **Drive**.
+
+### Modo carro
+- Ecrã simplificado: fundo com a capa desfocada, relógio, capa e título grandes, barra de progresso e **três botões enormes**.
+- **Gestos:** deslizar para o lado muda de música; tocar fora dos botões pausa/retoma.
+- **Atalhos:** Continuar, Favoritas (aleatório), Aleatório (biblioteca toda).
+- **Botão de navegação** que abre o Waze.
+- **Ecrã sempre ligado** enquanto o modo carro está aberto.
+- **Ligar à mão:** botão 🚗 no leitor ou «Modo carro» no menu ⋯.
+- **Automático (opcional):** em **Drive**, ativa «Modo carro automático». Liga acima de ~20 km/h (GPS) e desliga após 3 minutos parado. Quem sai à mão durante a viagem (ex.: passageiro) não volta a ver o modo até à viagem seguinte.
+
+### Importar e transferir listas
+- **Importar lista:** cola uma playlist da app Música (Mac) ou um ficheiro `.txt`/`.rtf`, ou uma música por linha («Artista - Título»). As músicas que existem no Drive passam a favoritas.
+- **Gerar ficheiro com links do YouTube** (e só das não encontradas), em CSV.
+- **Prompt de Download** (em **Drive**): copia um prompt pronto para pedir ao Claude que descarregue as músicas de uma lista com o yt-dlp.
+
+### Sem internet
+- A app abre sem rede (as músicas continuam a precisar do Drive).
+- Com rede, vai sempre buscar a versão mais recente.
+
+---
+
+## Privacidade
+
+Não há servidor próprio: tudo fica guardado no aparelho (definições, favoritas, playlists, fila, capas e fotos).
+
+| Serviço | O que recebe | Quando |
+|---|---|---|
+| Google Drive | a chave de API e os pedidos dos ficheiros | sempre |
+| lrclib.net | artista e título | letras online ligadas |
+| Deezer, iTunes, MusicBrainz | artista e título (ou nome do artista) | capas online ligadas |
+| Waze | nada (só abre a app) | ao tocar no botão |
+
+A **localização** só é usada se ligares o modo carro automático, só com a app aberta, e nunca sai do aparelho.
+
+## Limitações conhecidas
+
+- A app não aparece como app própria no ecrã do CarPlay (isso exige uma app nativa aprovada pela Apple); no CarPlay aparece no «A tocar».
+- Não é possível aparecer no leitor de música do Waze (exige ser parceiro do Waze e uma app nativa).
+- O iPhone não deixa as apps web saberem se o CarPlay ou o Vehicle Motion Cues estão ligados; por isso o modo carro automático usa a velocidade do GPS.
+- No iPhone, o volume é controlado só pelos botões do telefone.
+
+---
+
+## Desenvolvimento
+
+| Ficheiro | Para quê |
+|---|---|
+| `index.html` | a app inteira (HTML, CSS e JavaScript) |
+| `sw.js` | service worker: abrir sem internet e atualizar logo |
+| `manifest.webmanifest` | nome, cores e ícones da app instalada |
+| `test/` | testes num browser simulado (jsdom) |
+
+```bash
+npm install
+npm test
+```
+
+Ao publicar uma versão nova, sobe o número em `Versão N` (no `index.html`) e em `drums-vN` (no `sw.js`) — um dos testes confirma que coincidem.
+
+A app é publicada pelo GitHub Pages a partir do ramo `main`.
