@@ -110,7 +110,8 @@ select.q{appearance:auto;width:auto;display:inline-block;margin:0 0 12px 8px;pad
 .car-top{display:flex;align-items:center;gap:12px;min-height:52px}
 .car-clock{font-size:26px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
 #carMode{flex:1;font-size:13px;font-weight:600;color:rgba(255,255,255,.7)}
-.car-waze{height:46px;padding:0 20px;border-radius:23px;background:#33ccff;color:#04121a;font-size:17px;font-weight:800;display:flex;align-items:center;text-decoration:none}
+.car-waze{width:46px;height:46px;border-radius:50%;background:#33ccff;color:#04121a;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.car-waze svg{width:22px;height:22px;fill:currentColor;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
 .car-waze:active{transform:scale(.93)}
 .car-x{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
 .car-x svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}
@@ -315,7 +316,7 @@ h1{font-size:28px}
 </section>
 <section id="car" aria-label="Modo carro">
   <div class="car-bg" id="carBg"></div>
-  <div class="car-top"><span class="car-clock" id="carClock"></span><span id="carMode">Modo carro</span><a class="car-waze" id="carWaze" href="https://waze.com/ul" target="_blank" rel="noopener">Waze</a><button class="car-x" id="carX" aria-label="Sair do modo carro"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="car-top"><span class="car-clock" id="carClock"></span><span id="carMode">Modo carro</span><a class="car-waze" id="carWaze" href="https://waze.com/ul" target="_blank" rel="noopener" aria-label="Abrir o Waze" title="Abrir o Waze"><svg viewBox="0 0 24 24"><path d="M21 3 3 10.6l7.4 3 3 7.4z"/></svg></a><button class="car-x" id="carX" aria-label="Sair do modo carro"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="art" id="carArt"><svg><use href="#i-note"/></svg></div>
   <div class="car-mid">
     <div class="car-meta"><div id="carT">Sem música</div><div id="carA"></div></div>
@@ -497,7 +498,7 @@ function render(){
     <button class="btn alt" id="rc" style="justify-self:start">Voltar a procurar capas em falta</button><small id="cvs"></small>
     <label style="margin-top:14px">Registo de falhas de reprodução</label><small id="plog" style="white-space:pre-wrap">${esc(plogs.join('\n'))||'Sem falhas registadas.'}</small>
     ${manual.length?'<button class="btn alt" id="cl">Remover músicas avulsas</button>':''}
-    <button class="btn alt" id="cp" style="justify-self:start;margin-top:22px">Prompt de Download</button><small style="margin-top:18px">Versão 33 · modo carro</small></div>`;
+    <button class="btn alt" id="cp" style="justify-self:start;margin-top:22px">Prompt de Download</button><small style="margin-top:18px">Versão 34 · modo carro</small></div>`;
     updCovStat();
     $('#carAuto').onchange=e=>{cfg.carAuto=e.target.checked;st.set('cfg',cfg);if(cfg.carAuto){startCarWatch();toast('Modo carro automático ligado')}else{stopCarWatch();toast('Modo carro automático desligado')}};
     $('#cv').onchange=e=>{cfg.covers=e.target.checked;st.set('cfg',cfg);if(cfg.covers)loadCovers()};
