@@ -11,7 +11,7 @@ const HTML=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
 // Abre a app. `deezer` responde às pesquisas JSONP do Deezer; `fetch` trata dos outros pedidos.
-function boot({store={},deezer=()=>[],fetch}={}){
+function boot({store={},deezer=()=>[],fetch,setup}={}){
   const w=new JSDOM(HTML,{runScripts:'dangerously',url:'https://sense01.github.io/Musica/',pretendToBeVisual:true,beforeParse(w){
     w.indexedDB=indexedDB;
     for(const [k,v] of Object.entries(store))w.localStorage.setItem(k,JSON.stringify(v));
@@ -27,6 +27,7 @@ function boot({store={},deezer=()=>[],fetch}={}){
         return el}
       return ap.call(this,el)};
     w.fetch=fetch||(()=>Promise.reject(new TypeError('Load failed')));
+    if(setup)setup(w);
   }}).window;
   wins.push(w);return w}
 const dz=(artist,title,img)=>({title,artist:{name:artist},album:{title:'Álbum',cover_big:img,cover_medium:img}});
@@ -194,4 +195,63 @@ test('definições: o botão copia o prompt de downloads exatamente',async()=>{
   const expected=fs.readFileSync(path.join(__dirname,'prompt-yt-dlp.txt'),'utf8').replace(/\n$/,'');
   assert.equal(copied,expected);
   assert.match(w.document.querySelector('#toast').textContent,/copiado/);
+});
+
+// ---- Modo carro
+const geo=w=>Object.defineProperty(w.navigator,'geolocation',{configurable:true,value:{watchPosition(ok,err){w.__geo={ok,err};return 7},clearWatch(){w.__geo=null}}});
+const pos=(w,kmh,t)=>w.__geo.ok({coords:{speed:kmh/3.6,latitude:38.7,longitude:-9.1},timestamp:t});
+const touch=(w,el,type,x,y)=>{const e=new w.Event(type,{bubbles:true});Object.defineProperty(e,type==='touchend'?'changedTouches':'touches',{value:[{clientX:x,clientY:y}]});el.dispatchEvent(e)};
+
+test('modo carro manual: abre com 🚗, botões grandes funcionam, deslizar muda de música',()=>{
+  const w=boot({store:{drive3:LIB}});
+  w.eval("play(0,songs)");const first=w.eval('cur.title');
+  w.document.querySelector('#carBtn').click();
+  const car=w.document.querySelector('#car');
+  assert.ok(car.classList.contains('on'));
+  assert.equal(w.document.querySelector('#carT').textContent,first);
+  car.querySelector('[data-a="next"]').click();
+  assert.notEqual(w.eval('cur.title'),first);
+  const second=w.eval('cur.title');
+  touch(w,car,'touchstart',300,400);touch(w,car,'touchend',100,410);  // desliza para a esquerda: seguinte
+  assert.notEqual(w.eval('cur.title'),second);
+  assert.equal(w.document.querySelector('#carT').textContent,w.eval('cur.title'));
+  w.document.querySelector('#carX').click();
+  assert.ok(!car.classList.contains('on'));
+});
+
+test('modo carro: atalhos «Favoritas aleatório» e «Biblioteca aleatório»',()=>{
+  const w=boot({store:{drive3:LIB,favs:['id000000000000006']}});
+  w.eval('carMode(true)');
+  w.document.querySelector('#carF').click();
+  assert.equal(w.eval('cur.title'),'Desfado');   // única favorita
+  assert.equal(w.eval('shuffle'),true);
+  w.document.querySelector('#carL').click();
+  assert.equal(w.eval('queue.length'),LIB.length);
+});
+
+test('modo carro automático: liga acima de 20 km/h, respeita o passageiro e desliga parado 3 min',()=>{
+  const w=boot({store:{drive3:LIB,cfg:{key:'',folder:'',carAuto:true}},setup:geo});
+  const on=()=>w.document.querySelector('#car').classList.contains('on');
+  assert.ok(w.__geo,'começou a ver a localização');
+  pos(w,15,0);pos(w,40,1000);assert.ok(!on());         // abaixo de 20 km/h e só uma leitura rápida
+  pos(w,45,2000);assert.ok(on());                       // duas leituras seguidas acima de 20 km/h
+  assert.match(w.document.querySelector('#carMode').textContent,/automático/);
+  w.document.querySelector('#carX').click();            // passageiro sai à mão
+  pos(w,50,3000);pos(w,50,4000);assert.ok(!on());       // não volta a abrir nesta viagem
+  pos(w,0,5000);pos(w,0,5000+180000);                  // parado 3 minutos: viagem acabou
+  pos(w,50,200000);pos(w,50,201000);assert.ok(on());    // nova viagem: volta a abrir
+  pos(w,0,210000);pos(w,0,300000);assert.ok(on());      // parado só 1,5 min (semáforo): continua
+  pos(w,0,390000);assert.ok(!on());                     // 3 min parado: desliga
+});
+
+test('modo carro automático: sem acesso à localização desliga a opção',()=>{
+  const w=boot({store:{drive3:LIB,cfg:{key:'',folder:'',carAuto:true}},setup:geo});
+  w.__geo.err({code:1});
+  assert.equal(JSON.parse(w.localStorage.getItem('cfg')).carAuto,false);
+  assert.equal(w.__geo,null);
+});
+
+test('modo carro automático: desligado por defeito (não pede a localização)',()=>{
+  const w=boot({store:{drive3:LIB},setup:geo});
+  assert.equal(w.__geo,undefined);
 });
