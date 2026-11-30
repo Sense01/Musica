@@ -102,24 +102,35 @@ select.q{appearance:auto;width:auto;display:inline-block;margin:0 0 12px 8px;pad
 #sheet .info span .al,.meta span .al{display:inline;margin:0}
 .al{cursor:pointer;border-radius:3px}.al:hover,.al:focus-visible{text-decoration:underline;outline:0}
 #mini,#tabs,#sheet{display:none}
-/* ---- Modo carro: poucos elementos, botões enormes, alto contraste */
-#car{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;background:#000;color:#fff;padding:calc(env(safe-area-inset-top,0px) + 10px) 20px calc(env(safe-area-inset-bottom,0px) + 14px);user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+/* ---- Modo carro: inspirado no CarPlay — fundo com a capa desfocada, poucos elementos, botões enormes */
+#car{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;background:#000;color:#fff;overflow:hidden;padding:calc(env(safe-area-inset-top,0px) + 8px) 22px calc(env(safe-area-inset-bottom,0px) + 16px);user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
 #car.on{display:flex}
-.car-top{display:flex;justify-content:space-between;align-items:center;font-size:15px;color:#a1a1a6;min-height:48px}
-.car-x{font-size:17px;font-weight:600;padding:12px 20px;border-radius:24px;background:#2c2c2e;color:#fff}
-#carArt{width:min(64vw,36vh);aspect-ratio:1;border-radius:18px;margin:10px auto 16px;flex:none;font-size:72px;box-shadow:0 14px 40px rgba(0,0,0,.6)}
-#carT{font-size:clamp(26px,7.5vw,42px);font-weight:800;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
-#carA{font-size:clamp(18px,5.2vw,28px);color:#ff4d63;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
-.car-ctl{display:flex;justify-content:space-evenly;align-items:center;margin:auto 0 18px}
-.car-ctl button{width:92px;height:92px;border-radius:50%;background:#1c1c1e;color:#fff;font-size:42px;display:flex;align-items:center;justify-content:center}
-.car-ctl button.big{width:128px;height:128px;background:#fa233b;font-size:62px}
-.car-ctl button:active,.car-sc button:active{transform:scale(.95)}
-.car-sc{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.car-sc button{min-height:72px;padding:10px 6px;border-radius:16px;background:#1c1c1e;color:#fff;font-size:17px;font-weight:700;line-height:1.2}
-.car-hint{text-align:center;color:#6e6e73;font-size:13px;margin-top:12px}
+.car-bg{position:absolute;inset:-60px;z-index:-1;background:#111;filter:blur(48px) saturate(1.3) brightness(.42);transform:scale(1.15);transition:background .6s}
+#car::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,.05) 35%,rgba(0,0,0,.55))}
+.car-top{display:flex;align-items:center;gap:12px;min-height:52px}
+.car-clock{font-size:26px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+#carMode{flex:1;font-size:13px;font-weight:600;color:rgba(255,255,255,.7)}
+.car-x{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.car-x svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}
+#carArt{width:min(72vw,38vh);aspect-ratio:1;border-radius:20px;margin:min(3vh,22px) auto;flex:none;font-size:72px;box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.06)}
 .car-mid{flex:1;display:flex;flex-direction:column;min-height:0}
-#car.on~#toast{top:calc(env(safe-area-inset-top,0px) + 64px);bottom:auto}  /* no modo carro, as mensagens não tapam os botões */
-@media (orientation:landscape) and (max-height:520px){#car{display:none;flex-direction:row;flex-wrap:wrap;align-content:center;gap:0 24px}#car.on{display:flex}.car-top{width:100%}#carArt{width:min(58vh,34vw);height:min(58vh,34vw);align-self:center;margin:0}.car-mid{flex:1;min-width:0}.car-ctl{margin:14px 0}.car-hint{display:none}}
+.car-meta{text-align:center}
+#carT{font-size:clamp(26px,7.4vw,40px);font-weight:800;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+#carA{font-size:clamp(17px,5vw,24px);font-weight:500;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}
+.car-prog{margin:18px 4px 0}
+.car-bar{height:5px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden}
+.car-bar i{display:block;height:100%;width:0;background:#fff;border-radius:3px}
+.car-tm{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:rgba(255,255,255,.6);margin-top:7px;font-variant-numeric:tabular-nums}
+.car-ctl{display:flex;justify-content:space-between;align-items:center;margin:auto 6px 20px;padding-top:14px}
+.car-ctl button{width:90px;height:90px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:40px;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);transition:transform .12s}
+.car-ctl button.big{width:124px;height:124px;background:#fff;color:#000;font-size:58px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.car-ctl button:active,.car-sc button:active,.car-x:active{transform:scale(.93)}
+.car-sc{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.car-sc button{min-height:70px;padding:10px 6px;border-radius:18px;background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);transition:transform .12s}
+.car-sc svg{font-size:22px}
+.car-hint{text-align:center;color:rgba(255,255,255,.55);font-size:13px;margin-top:12px}
+#car.on~#toast{top:calc(env(safe-area-inset-top,0px) + 66px);bottom:auto}  /* no modo carro, as mensagens não tapam os botões */
+@media (orientation:landscape) and (max-height:520px){#car.on{flex-direction:row;flex-wrap:wrap;align-content:flex-start;gap:0 28px}.car-top{width:100%;min-height:44px}#carArt{width:min(66vh,34vw);height:min(66vh,34vw);align-self:center;margin:0}.car-mid{flex:1;min-width:0;justify-content:center}.car-prog{margin-top:10px}.car-ctl{margin:12px 6px}.car-ctl button{width:70px;height:70px;font-size:32px}.car-ctl button.big{width:92px;height:92px;font-size:44px}.car-sc button{min-height:52px;flex-direction:row}.car-hint{display:none}}
 @media(max-width:860px){
 #app{grid-template-columns:1fr;grid-template-rows:1fr;grid-template-areas:"main"}
 #side,#top{display:none}
@@ -301,12 +312,16 @@ h1{font-size:28px}
   <div class="vol"><svg><use href="#i-vol"/></svg><input type="range" id="vol2" min="0" max="1" step=".01" value=".8"></div>
 </section>
 <section id="car" aria-label="Modo carro">
-  <div class="car-top"><span id="carMode">Modo carro</span><button class="car-x" id="carX">Sair</button></div>
+  <div class="car-bg" id="carBg"></div>
+  <div class="car-top"><span class="car-clock" id="carClock"></span><span id="carMode">Modo carro</span><button class="car-x" id="carX" aria-label="Sair do modo carro"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="art" id="carArt"><svg><use href="#i-note"/></svg></div>
-  <div class="car-mid"><div id="carT">Sem música</div><div id="carA"></div>
-  <div class="car-ctl"><button data-a="prev" aria-label="Anterior"><svg><use href="#i-prev"/></svg></button><button class="big" data-a="play" aria-label="Reproduzir"><svg><use class="pp" href="#i-play"/></svg></button><button data-a="next" aria-label="Seguinte"><svg><use href="#i-next"/></svg></button></div>
-  <div class="car-sc"><button id="carC">Continuar</button><button id="carF">Favoritas<br>aleatório</button><button id="carL">Biblioteca<br>aleatório</button></div>
-  <div class="car-hint">Desliza para o lado para mudar de música · toca para pausar</div></div>
+  <div class="car-mid">
+    <div class="car-meta"><div id="carT">Sem música</div><div id="carA"></div></div>
+    <div class="car-prog"><div class="car-bar"><i id="carBar"></i></div><div class="car-tm"><span id="carCur">0:00</span><span id="carDur">-0:00</span></div></div>
+    <div class="car-ctl"><button data-a="prev" aria-label="Anterior"><svg><use href="#i-prev"/></svg></button><button class="big" data-a="play" aria-label="Reproduzir"><svg><use class="pp" href="#i-play"/></svg></button><button data-a="next" aria-label="Seguinte"><svg><use href="#i-next"/></svg></button></div>
+    <div class="car-sc"><button id="carC"><svg><use href="#i-play"/></svg>Continuar</button><button id="carF"><svg><use href="#i-heart"/></svg>Favoritas</button><button id="carL"><svg><use href="#i-shuf"/></svg>Aleatório</button></div>
+    <div class="car-hint" id="carHint">Desliza para o lado para mudar de música · toca para pausar</div>
+  </div>
 </section>
 <div id="mn"><div class="mnb"><div class="mnh" id="mnh"></div><div id="mni"></div></div></div>
 <div id="toast"></div>
@@ -480,7 +495,7 @@ function render(){
     <button class="btn alt" id="rc" style="justify-self:start">Voltar a procurar capas em falta</button><small id="cvs"></small>
     <label style="margin-top:14px">Registo de falhas de reprodução</label><small id="plog" style="white-space:pre-wrap">${esc(plogs.join('\n'))||'Sem falhas registadas.'}</small>
     ${manual.length?'<button class="btn alt" id="cl">Remover músicas avulsas</button>':''}
-    <button class="btn alt" id="cp" style="justify-self:start;margin-top:22px">Prompt de Download</button><small style="margin-top:18px">Versão 31 · modo carro</small></div>`;
+    <button class="btn alt" id="cp" style="justify-self:start;margin-top:22px">Prompt de Download</button><small style="margin-top:18px">Versão 32 · modo carro</small></div>`;
     updCovStat();
     $('#carAuto').onchange=e=>{cfg.carAuto=e.target.checked;st.set('cfg',cfg);if(cfg.carAuto){startCarWatch();toast('Modo carro automático ligado')}else{stopCarWatch();toast('Modo carro automático desligado')}};
     $('#cv').onchange=e=>{cfg.covers=e.target.checked;st.set('cfg',cfg);if(cfg.covers)loadCovers()};
@@ -784,7 +799,7 @@ function ui(){
   au.loop=false;
   $$('#rep,#rep2').forEach(b=>b.title=['Repetir: desativado','Repetir uma música','Repetir tudo'][repeat]);
   $$('.row').forEach(r=>{const x=shown[r.dataset.i];r.classList.toggle('cur',!!(x&&cur&&x.id===cur.id))});
-  const cT=$('#carT');if(cT){cT.textContent=s?s.title:'Sem música';$('#carA').textContent=s?s.artist:'';setArt($('#carArt'),s)}
+  const cT=$('#carT');if(cT){cT.textContent=s?s.title:'Sem música';$('#carA').textContent=s?s.artist:'';setArt($('#carArt'),s);$('#carBg').style.background=s?artCss(s):'#111'}
   if(s)document.title=s.title+' · Drums'}
 
 const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -843,6 +858,7 @@ async function playFail(why){if(!cur)return;const x=cur,tok=loadTok,code=au.erro
   else{wantPlay=false;toast('Parei: várias músicas seguidas falharam. Vê o registo em Drive.')}}
 au.onerror=()=>playFail('erro do leitor');
 function tick(){const d=au.duration,t=au.currentTime,p=d?t/d:0;lyTick();
+  if(carOn){$('#carBar').style.width=p*100+'%';$('#carCur').textContent=fmt(t);$('#carDur').textContent=d?'-'+fmt(d-t):'-0:00'}
   ['#seek','#tSeek'].forEach(i=>{const k=$(i);if(!k.dataset.d){k.value=p*1000;k.style.setProperty('--p',p*100+'%')}});
   $('#cur').textContent=$('#tCur').textContent=fmt(t);$('#dur').textContent=fmt(d);$('#tDur').textContent=d?'-'+fmt(d-t):'-0:00';
   if('mediaSession'in navigator&&d&&navigator.mediaSession.setPositionState)try{navigator.mediaSession.setPositionState({duration:d,position:Math.min(t,d),playbackRate:au.playbackRate||1})}catch{}}
@@ -904,10 +920,12 @@ if(st.get('covVer',0)<3){Object.keys(covers).forEach(k=>{if(!covers[k])delete co
 let carOn=false,carAutoOn=false,carSnooze=false,carWatch=null,carFast=0,carSlowSince=0,carLast=null,wake=null;
 const CAR_ON=5.5,CAR_STOP=1.5,CAR_OFF_MS=180000;  // 5,5 m/s ≈ 20 km/h; parado 3 min desliga
 async function lockWake(){try{if(carOn&&'wakeLock'in navigator&&document.visibilityState==='visible'&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}}catch(e){}}
+const carClock=()=>{const e=$('#carClock');if(e)e.textContent=new Date().toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})};setInterval(()=>{if(carOn)carClock()},10000);
 function carMode(on,auto){if(!on&&carOn&&carAutoOn)carSnooze=true;
+  if(on&&!carOn){const n=st.get('carHints',0);$('#carHint').style.display=n<3?'':'none';st.set('carHints',n+1);carClock()}
   carOn=on;carAutoOn=on&&!!auto;$('#car').classList.toggle('on',on);
   if(on){shut();closeMenu();ui();lockWake()}else if(wake){try{wake.release()}catch(e){}wake=null}
-  $('#carMode').textContent=carAutoOn?'🚗 Modo carro · automático':'🚗 Modo carro'}
+  $('#carMode').textContent=carAutoOn?'🚗 Modo carro · automático':'🚗 Modo carro';if(on)tick()}
 function carSpeed(p){let v=p.coords.speed;
   if((v==null||isNaN(v)||v<0)&&carLast){const dt=(p.timestamp-carLast.timestamp)/1000,r=Math.PI/180,a=p.coords.latitude*r,b=carLast.coords.latitude*r,
       h=Math.sin((b-a)/2)**2+Math.cos(a)*Math.cos(b)*Math.sin((carLast.coords.longitude-p.coords.longitude)*r/2)**2;
