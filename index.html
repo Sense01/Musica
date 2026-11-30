@@ -925,7 +925,7 @@ function carMode(on,auto){if(!on&&carOn&&carAutoOn)carSnooze=true;
   if(on&&!carOn){const n=st.get('carHints',0);$('#carHint').style.display=n<3?'':'none';st.set('carHints',n+1);carClock()}
   carOn=on;carAutoOn=on&&!!auto;$('#car').classList.toggle('on',on);
   if(on){shut();closeMenu();ui();lockWake()}else if(wake){try{wake.release()}catch(e){}wake=null}
-  $('#carMode').textContent=carAutoOn?'🚗 Modo carro · automático':'🚗 Modo carro';if(on)tick()}
+  $('#carMode').textContent=carAutoOn?'Modo carro · automático':'Modo carro';if(on)tick()}
 function carSpeed(p){let v=p.coords.speed;
   if((v==null||isNaN(v)||v<0)&&carLast){const dt=(p.timestamp-carLast.timestamp)/1000,r=Math.PI/180,a=p.coords.latitude*r,b=carLast.coords.latitude*r,
       h=Math.sin((b-a)/2)**2+Math.cos(a)*Math.cos(b)*Math.sin((carLast.coords.longitude-p.coords.longitude)*r/2)**2;
