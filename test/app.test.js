@@ -255,3 +255,15 @@ test('modo carro automático: desligado por defeito (não pede a localização)'
   const w=boot({store:{drive3:LIB},setup:geo});
   assert.equal(w.__geo,undefined);
 });
+
+test('modo carro: botão Waze abre o Waze sem destino e não pausa a música',()=>{
+  const w=boot({store:{drive3:LIB}});
+  w.eval('carMode(true)');
+  const a=w.document.querySelector('#carWaze');
+  assert.equal(a.getAttribute('href'),'https://waze.com/ul');
+  assert.equal(a.getAttribute('target'),'_blank');
+  w.eval('wantPlay=false');
+  a.addEventListener('click',e=>e.preventDefault());  // não sair da página no teste
+  a.click();
+  assert.equal(w.eval('wantPlay'),false);             // tocar no Waze não mexe na música
+});
