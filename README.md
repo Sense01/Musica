@@ -4,7 +4,7 @@ Leitor de música para iPhone (e computador) que toca as músicas de uma pasta d
 
 **Abrir:** https://sense01.github.io/Musica/
 
-Versão atual: **36**
+Versão atual: **37**
 
 ---
 
@@ -91,6 +91,8 @@ As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com inter
 - **Prompt de Download** (em **Definições**): copia um prompt pronto para pedir ao Claude que descarregue as músicas de uma lista com o yt-dlp.
 
 ### Sem internet
+
+- **Rede instável (carro, túneis):** enquanto uma música toca, a seguinte fica guardada em memória e toca mesmo que a rede caia. Se a ligação ao Drive falhar, a app fica na mesma música, diz «continuo quando a rede voltar» e retoma sozinha (até 15 minutos), em vez de saltar músicas.
 - A app abre sem rede (as músicas continuam a precisar do Drive).
 - Com rede, vai sempre buscar a versão mais recente.
 

@@ -83,7 +83,8 @@ test('pesquisa ignora acentos',()=>{
 });
 
 test('um ficheiro com erro: tenta outra vez, depois passa à seguinte e regista a causa',async()=>{
-  const w=boot({store:{drive3:[1,2,3].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''}))}});
+  const w=boot({store:{drive3:[1,2,3].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''}))},
+    fetch:()=>Promise.resolve({ok:false,status:404,json:async()=>({error:{message:'File not found'}})})});
   w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();
   const au=w.document.querySelector('#au');
   au.dispatchEvent(new w.Event('error'));await wait(150);
@@ -331,4 +332,27 @@ test('excel: YouTube preenche o link e separa «Artista - Título»',async()=>{
   assert.equal(blobs.name,'Gostos 2026.xlsx');
   const rows=cells((await unzip(blobs[0]))['xl/worksheets/sheet1.xml']);
   assert.deepEqual(rows.slice(1),[{A:'Envolver',B:'Anitta',C:'https://www.youtube.com/watch?v=abc'},{A:'Pós (Ao Vivo)',B:'Felipe &amp; Rodrigo',C:'https://www.youtube.com/watch?v=def'}]);
+});
+
+test('sem rede: não salta músicas, regista uma vez e retoma a mesma quando a rede volta',async()=>{
+  let net=false;
+  const w=boot({store:{drive3:[1,2,3].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''}))},
+    fetch:()=>net?Promise.resolve({ok:true,status:206,json:async()=>({})}):Promise.reject(new TypeError('Load failed'))});
+  w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();
+  const au=w.document.querySelector('#au');
+  for(let i=0;i<3;i++){au.dispatchEvent(new w.Event('error'));await wait(80)}
+  assert.equal(w.eval('cur.title'),'S1');                               // não passou à seguinte
+  assert.equal(JSON.parse(w.localStorage.getItem('plog')).length,1);    // uma linha só
+  assert.match(w.document.querySelector('#tA').textContent,/rede voltar/);
+  const before=w.eval('att');net=true;w.dispatchEvent(new w.Event('online'));await wait(80);
+  assert.equal(w.eval('cur.title'),'S1');assert.ok(w.eval('att')>before);  // voltou a carregar a mesma música
+  assert.equal(w.eval('waitNet'),null);
+});
+
+test('sem rede mas com a seguinte já guardada: passa a essa',async()=>{
+  const w=boot({store:{drive3:[1,2,3].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''}))}});
+  w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();
+  w.eval("pre={id:queue[qi+1].id,u:'blob:seguinte',ctl:{abort(){}}}");
+  w.document.querySelector('#au').dispatchEvent(new w.Event('error'));await wait(80);
+  assert.equal(w.eval('cur.title'),'S2');assert.equal(w.eval('au.src'),'blob:seguinte');
 });
