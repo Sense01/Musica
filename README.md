@@ -4,7 +4,7 @@ Leitor de música para iPhone (e computador) que toca as músicas de uma pasta d
 
 **Abrir:** https://sense01.github.io/Musica/
 
-Versão atual: **34**
+Versão atual: **35**
 
 ---
 
@@ -14,14 +14,14 @@ Versão atual: **34**
 2. Toca em **Partilhar** → **Adicionar ao ecrã principal**.
 3. Abre a app a partir do ícone **Drums**.
 
-As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com internet. A versão instalada aparece no fundo da página **Drive**.
+As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com internet. A versão instalada aparece no fundo da página **Definições**.
 
 ## Configurar o Google Drive
 
 1. No [Google Cloud Console](https://console.cloud.google.com/), cria uma **chave de API** com a **Drive API** ativa.
    Restringe a chave ao site `sense01.github.io/*` e só à Drive API.
 2. Põe as músicas numa pasta do Drive e partilha-a como **«Qualquer pessoa com a ligação»**.
-3. Na app, abre **Drive**, cola a chave e a ligação da pasta e toca em **Guardar e sincronizar**.
+3. Na app, abre **Definições**, cola a chave e a ligação da pasta e toca em **Guardar e sincronizar**.
 
 ### Nomes dos ficheiros
 
@@ -69,7 +69,7 @@ As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com inter
 - Primeiro as capas guardadas dentro dos ficheiros; se não houver, procura no **Deezer**, depois no **iTunes**, depois no **MusicBrainz**.
 - Só aceita capas em que o artista e o título coincidem (tolera pequenas diferenças no título).
 - **Escolher capa…** no menu ⋯ de cada música, com várias opções; também dá para remover.
-- **Voltar a procurar capas em falta** e contador de capas em **Drive**.
+- **Voltar a procurar capas em falta** e contador de capas em **Definições**.
 
 ### Modo carro
 - Ecrã simplificado: fundo com a capa desfocada, relógio, capa e título grandes, barra de progresso e **três botões enormes**.
@@ -78,12 +78,12 @@ As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com inter
 - **Botão de navegação** que abre o Waze.
 - **Ecrã sempre ligado** enquanto o modo carro está aberto.
 - **Ligar à mão:** botão 🚗 no leitor ou «Modo carro» no menu ⋯.
-- **Automático (opcional):** em **Drive**, ativa «Modo carro automático». Liga acima de ~20 km/h (GPS) e desliga após 3 minutos parado. Quem sai à mão durante a viagem (ex.: passageiro) não volta a ver o modo até à viagem seguinte.
+- **Automático (opcional):** em **Definições**, ativa «Modo carro automático». Liga acima de ~20 km/h (GPS) e desliga após 3 minutos parado. Quem sai à mão durante a viagem (ex.: passageiro) não volta a ver o modo até à viagem seguinte.
 
 ### Importar e transferir listas
 - **Importar lista:** cola uma playlist da app Música (Mac) ou um ficheiro `.txt`/`.rtf`, ou uma música por linha («Artista - Título»). As músicas que existem no Drive passam a favoritas.
 - **Gerar ficheiro com links do YouTube** (e só das não encontradas), em CSV.
-- **Prompt de Download** (em **Drive**): copia um prompt pronto para pedir ao Claude que descarregue as músicas de uma lista com o yt-dlp.
+- **Prompt de Download** (em **Definições**): copia um prompt pronto para pedir ao Claude que descarregue as músicas de uma lista com o yt-dlp.
 
 ### Sem internet
 - A app abre sem rede (as músicas continuam a precisar do Drive).
