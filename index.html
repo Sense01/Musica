@@ -394,7 +394,7 @@ let srchQ='',srchArt='',prevV='';
 
 let lastSync=0,busy=false;
 const sig=a=>a.map(x=>x.id+(x.fn||x.title)).sort().join('|');
-function refresh(){if(view==='set'||view==='imp')return;if(view==='search'){const q=$('#q');if(q)q.dispatchEvent(new Event('input'));return}render()}
+function refresh(){if(view==='set'||view==='imp'||view==='xl')return;if(view==='search'){const q=$('#q');if(q)q.dispatchEvent(new Event('input'));return}render()}
 async function sync(silent){
   if(!cfg.key||!cfg.folder){if(!silent){msg='Preenche a chave de API e a pasta.';render()}return}
   if(busy)return;busy=true;
@@ -471,6 +471,22 @@ function render(){
     $('#go').onclick=()=>doImport($('#it').value);
     $('#yt').onclick=()=>{const tr=parseList($('#it').value);if(!tr.length){$('#msg').textContent='Escolhe um ficheiro ou cola a lista primeiro.';return}
       saveCsv(tr,'favoritas_youtube.csv');$('#msg').textContent=tr.length+' links gerados. O ficheiro abre no Excel, Numbers ou Folhas de cálculo.'}}
+  else if(view==='xl'){h.textContent='Excel de uma playlist';
+    c.innerHTML=`<div class="form"><small>Cria o ficheiro .xlsx para o Prompt de Download, com as colunas Título | Artista | Link YouTube.</small>
+    <label>Ligação da playlist (Spotify, YouTube, YouTube Music ou Deezer)</label><input class="q" id="xu" placeholder="https://open.spotify.com/playlist/…" autocomplete="off" style="margin:0">
+    <button class="btn alt" id="xs" style="margin-top:0">Spotify: músicas de que gostei</button>
+    <label>Apple Music: cola aqui as músicas copiadas</label><textarea id="xt" class="q" rows="4" placeholder="Na app Música: abre a playlist, Cmd+A, Cmd+C" style="margin:0;resize:vertical"></textarea>
+    <label>Nome do ficheiro</label><input class="q" id="xn" placeholder="Usa o nome da playlist" autocomplete="off" style="margin:0">
+    <button class="btn" id="xg">Gerar Excel</button><div id="xm"></div><div id="xr"></div>
+    <details style="margin-top:16px"><summary style="color:var(--tx2);cursor:pointer">Como ligar cada aplicação</summary><small style="display:block;margin-top:8px;line-height:1.5">
+    <b>Spotify</b> (uma vez): em developer.spotify.com › Dashboard cria uma app com a «Web API» e o Redirect URI <b>${esc(spRedir())}</b>, e cola o Client ID em baixo. A conta que cria a app precisa de Spotify Premium (regra do Spotify). Lê as músicas de que gostaste e as tuas playlists; as playlists de outras pessoas o Spotify não deixa ler.<br><br>
+    <b>Apple Music</b>: a Apple não deixa ler playlists por ligação. No Mac, na app Música, abre a playlist (ex.: Favoritas), Cmd+A, Cmd+C e cola acima. No iPhone, um Atalho com «Encontrar música» (Playlist é Favoritas) e «Copiar para a área de transferência» faz o mesmo.<br><br>
+    <b>YouTube / YouTube Music</b>: usa a tua chave de API. Ativa também a «YouTube Data API v3» e junta-a à chave. A playlist tem de ser pública ou não listada. Este preenche a coluna Link.<br><br>
+    <b>Deezer</b>: ligação de uma playlist pública, ou do teu perfil (deezer.com/profile/…) para as favoritas. Não precisa de nada.</small>
+    <label>Spotify Client ID</label><input class="q" id="xid" value="${esc(cfg.spId||'')}" autocomplete="off" style="margin:0"></details></div>`;
+    $('#xid').onchange=e=>{cfg={...cfg,spId:e.target.value.trim()};st.set('cfg',cfg)};
+    $('#xg').onclick=xlRun;
+    $('#xs').onclick=()=>{$('#xu').value='https://open.spotify.com/collection/tracks';xlRun()}}
   else if(view==='search'){h.textContent='Pesquisar';
     c.innerHTML='<input class="q" id="q" type="search" placeholder="Músicas, artistas" autocomplete="off"><div id="res"></div>';
     const q=$('#q');q.value=srchQ;
@@ -487,7 +503,7 @@ function render(){
         +list(shown)};
     if(srchQ)q.oninput({});else q.focus()}
   else if(view==='set'){h.textContent='Definições';
-    c.innerHTML=`<div class="form"><small>1. Cria uma chave de API (Google Cloud Console, com a Drive API ativa). Restringe-a ao site <b>sense01.github.io/*</b> e só à Drive API.<br>2. Coloca as músicas numa pasta e partilha-a como «Qualquer pessoa com a ligação».<br>3. Cola abaixo a chave e a ligação da pasta.</small>
+    c.innerHTML=`<div class="form"><small>1. Cria uma chave de API (Google Cloud Console, com a Drive API ativa). Restringe-a ao site <b>sense01.github.io/*</b> e só à Drive API (e à YouTube Data API v3, se quiseres o Excel de playlists do YouTube).<br>2. Coloca as músicas numa pasta e partilha-a como «Qualquer pessoa com a ligação».<br>3. Cola abaixo a chave e a ligação da pasta.</small>
     <label>Chave de API</label><input class="q" id="k" value="${esc(cfg.key)}" autocomplete="off" style="margin:0">
     <label>Ligação ou ID da pasta</label><input class="q" id="f" value="${esc(cfg.folder)}" autocomplete="off" style="margin:0">
     <button class="btn" id="sv">Guardar e sincronizar</button><div id="msg">${esc(msg)}</div>
@@ -498,7 +514,7 @@ function render(){
     <button class="btn alt" id="rc" style="justify-self:start">Voltar a procurar capas em falta</button><small id="cvs"></small>
     <label style="margin-top:14px">Registo de falhas de reprodução</label><small id="plog" style="white-space:pre-wrap">${esc(plogs.join('\n'))||'Sem falhas registadas.'}</small>
     ${manual.length?'<button class="btn alt" id="cl">Remover músicas avulsas</button>':''}
-    <button class="btn alt" id="cp" style="justify-self:start;margin-top:22px">Prompt de Download</button><small style="margin-top:18px">Versão 35 · definições</small></div>`;
+    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 36 · Excel de playlists</small></div>`;
     updCovStat();
     $('#carAuto').onchange=e=>{cfg.carAuto=e.target.checked;st.set('cfg',cfg);if(cfg.carAuto){startCarWatch();toast('Modo carro automático ligado')}else{stopCarWatch();toast('Modo carro automático desligado')}};
     $('#cv').onchange=e=>{cfg.covers=e.target.checked;st.set('cfg',cfg);if(cfg.covers)loadCovers()};
@@ -542,6 +558,112 @@ function saveCsv(rows,name){const q=v=>'"'+String(v||'').replace(/"/g,'""')+'"';
   const body=['Título,Artista,Link YouTube (pesquisa)',...rows.map(t=>[q(t.title),q(t.artist),q(ytUrl(t))].join(','))].join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+body],{type:'text/csv;charset=utf-8'}));a.download=name;
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+// ---- Excel a partir de uma playlist (para o Prompt de Download): Título | Artista | Link YouTube (opcional)
+const CP1252={128:'€',130:',',131:'f',132:'"',133:'...',134:'+',135:'+',136:'^',137:'%',138:'S',139:'<',140:'OE',142:'Z',145:"'",146:"'",147:'"',148:'"',149:'-',150:'-',151:'-',152:'~',153:'TM',154:'s',155:'>',156:'oe',158:'z',159:'Y'};
+// sem caracteres de controlo: são eles que o Excel mostra como _x0092_, _x0085_, _x009f_…
+const cleanCell=v=>String(v??'').replace(/[\u0080-\u009f]/g,c=>CP1252[c.charCodeAt(0)]||'').replace(/[\u0000-\u001f\u007f￾￿]/g,' ').replace(/\s+/g,' ').trim();
+const xlName=n=>cleanCell(n).replace(/[\\/:*?"<>|]/g,'-').replace(/\.xlsx$/i,'').trim()||'Favoritas';
+const crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(u){let c=~0;for(const b of u)c=crcT[(c^b)&255]^(c>>>8);return ~c>>>0}
+function zipStore(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const [name,text] of files){const n=enc.encode(name),d=enc.encode(text),crc=crc32(d),h=new DataView(new ArrayBuffer(30)),c=new DataView(new ArrayBuffer(46));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,n.length,true);
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x800,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,n.length,true);c.setUint32(42,off,true);
+    parts.push(h,n,d);cen.push(c,n);off+=30+n.length+d.length}
+  const size=cen.reduce((s,x)=>s+x.byteLength,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,size,true);e.setUint32(16,off,true);
+  return [...parts,...cen,e]}
+function xlsxFiles(rows){const x=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const data=[['Título','Artista','Link YouTube (opcional)'],...rows.map(t=>[t.title,t.artist,t.link||''])];
+  // texto «inline»: um título como 2026-02-04 fica texto e nunca vira data
+  const sheet=H+'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="45" customWidth="1"/><col min="2" max="2" width="35" customWidth="1"/><col min="3" max="3" width="46" customWidth="1"/></cols><sheetData>'
+    +data.map((r,i)=>'<row r="'+(i+1)+'">'+r.map((v,j)=>{v=cleanCell(v);return v?'<c r="'+'ABC'[j]+(i+1)+'" t="inlineStr"'+(i?'':' s="1"')+'><is><t xml:space="preserve">'+x(v)+'</t></is></c>':''}).join('')+'</row>').join('')+'</sheetData></worksheet>';
+  return [['[Content_Types].xml',H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels',H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml',H+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Músicas" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels',H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml',H+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+    ['xl/worksheets/sheet1.xml',sheet]]}
+function plSource(u){let m;u=u.trim();
+  if(/music\.apple\.com|itunes\.apple\.com/i.test(u))return{k:'am'};
+  if(/spotify\.com\/(?:intl-[\w-]+\/)?collection\/tracks/i.test(u))return{k:'spl'};
+  if(m=u.match(/spotify(?:\.com\/(?:intl-[\w-]+\/)?playlist\/|:playlist:)([A-Za-z0-9]+)/i))return{k:'sp',id:m[1]};
+  if(/spotify\.(?:com|link)|^spotify:/i.test(u))return{k:'spx'};
+  if(m=u.match(/deezer\.com\/(?:[a-z]{2}\/)?playlist\/(\d+)/i))return{k:'dz',id:m[1]};
+  if(m=u.match(/deezer\.com\/(?:[a-z]{2}\/)?(?:profile|user)\/(\d+)/i))return{k:'dzu',id:m[1]};
+  if(/deezer\.(?:com|page\.link)/i.test(u))return{k:'dzx'};
+  if(m=u.match(/(?:youtube\.com|youtu\.be)\S*[?&]list=([\w-]+)/i))return /^(LL|LM|WL)$/.test(m[1])?{k:'ytl'}:{k:'yt',id:m[1]};
+  return null}
+async function dzAll(path){const out=[];let idx=0;
+  for(let i=0;i<60;i++){const d=await jsonp('https://api.deezer.com/'+path+'?'+new URLSearchParams({index:String(idx),limit:'100',output:'jsonp'}));
+    if(d.error)throw Error('O Deezer não deixou ler esta lista. Confirma que é pública.');
+    const a=d.data||[];out.push(...a.map(t=>({title:t.title||t.title_short||'',artist:t.artist&&t.artist.name||''})));
+    if(!d.next||!a.length)break;idx+=a.length}
+  return out}
+function ytSplit(t,ch){const topic=/\s-\s*Topic$/i.test(ch);ch=ch.replace(/\s*-\s*Topic$/i,'').replace(/\s*VEVO$/i,'').trim();
+  const title=t.replace(/\s*[\(\[](?:official|oficial|video|vídeo|clipe|videoclipe|lyric|lyrics|letra|audio|áudio|visuali[sz]er|hd|4k)[^\)\]]*[\)\]]/gi,'').trim(),p=title.split(/\s+[-–—]\s+/);
+  return !topic&&p.length>1?{artist:p[0],title:p.slice(1).join(' - ')}:{artist:ch,title}}
+async function ytAll(id){if(!cfg.key)throw Error('Falta a chave de API em Definições (a mesma do Drive).');
+  const g=async(p,q)=>{const r=await fetch('https://www.googleapis.com/youtube/v3/'+p+'?'+new URLSearchParams({...q,key:cfg.key}));const j=await r.json().catch(()=>({}));
+    if(!r.ok){const e=j.error||{},why=((e.errors||[])[0]||{}).reason||e.status||'';
+      if(/accessNotConfigured|SERVICE_DISABLED|BLOCKED|forbidden/i.test(why+' '+(e.message||'')))throw Error('Ativa a «YouTube Data API v3» no Google Cloud Console e junta-a às APIs permitidas da tua chave.');
+      throw Error(r.status===404?'Playlist não encontrada ou privada.':'YouTube: '+(e.message||'HTTP '+r.status))}
+    return j};
+  const pl=await g('playlists',{part:'snippet',id});if(!(pl.items||[]).length)throw Error('Playlist não encontrada ou privada. No YouTube, muda-a para «Pública» ou «Não listada».');
+  const rows=[];let tok='';
+  do{const j=await g('playlistItems',{part:'snippet',maxResults:'50',playlistId:id,...(tok?{pageToken:tok}:{})});
+    for(const it of j.items||[]){const s=it.snippet||{},v=s.resourceId&&s.resourceId.videoId;if(!v||/^(private|deleted) video$/i.test(s.title||''))continue;
+      rows.push({...ytSplit(s.title||'',s.videoOwnerChannelTitle||''),link:'https://www.youtube.com/watch?v='+v})}
+    tok=j.nextPageToken}while(tok&&rows.length<5000);
+  return{title:pl.items[0].snippet.title||'',rows}}
+// Spotify: entrada com PKCE (sem segredo nenhum na app); o token fica só neste aparelho
+const spRedir=()=>location.origin+location.pathname.replace(/index\.html$/,'');
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function spLogin(p){if(!cfg.spId)throw Error('Falta o Client ID do Spotify: abre «Como ligar cada aplicação», em baixo.');
+  const v=b64u(crypto.getRandomValues(new Uint8Array(48))),state=b64u(crypto.getRandomValues(new Uint8Array(12))),ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+  st.set('spPend',{v,state,...p});
+  location.assign('https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:cfg.spId,response_type:'code',redirect_uri:spRedir(),code_challenge_method:'S256',code_challenge:ch,state,scope:'user-library-read playlist-read-private playlist-read-collaborative'}))}
+async function spReturn(){const q=new URLSearchParams(location.search),p=st.get('spPend',null);if(!p||!(q.has('code')||q.has('error')))return;
+  history.replaceState(null,'',location.pathname);st.set('spPend',null);go('xl');$('#xu').value=p.u||'';$('#xn').value=p.n||'';
+  if(!q.has('code')||q.get('state')!==p.state){$('#xm').textContent=q.get('error')==='access_denied'?'Entrada no Spotify cancelada.':'Não foi possível entrar no Spotify.';return}
+  try{const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',code:q.get('code'),redirect_uri:spRedir(),client_id:cfg.spId,code_verifier:p.v})});
+    const j=await r.json().catch(()=>({}));if(!r.ok||!j.access_token)throw Error(j.error_description||j.error||'HTTP '+r.status);
+    st.set('sptok',{t:j.access_token,exp:Date.now()+(j.expires_in||3600)*1000-60000});xlRun()}
+  catch(e){$('#xm').textContent='Spotify: '+(e.message||e)}}
+async function spAll(s,t){
+  const get=async u=>{const r=await fetch(u.startsWith('http')?u:'https://api.spotify.com/v1/'+u,{headers:{Authorization:'Bearer '+t}});
+    if(r.status===401){st.set('sptok',null);throw Error('A sessão do Spotify expirou. Toca outra vez em «Gerar Excel».')}
+    if(r.status===403)throw Error('O Spotify recusou. Só deixa ler as músicas de que gostaste e playlists tuas ou colaborativas, e a tua conta tem de estar em Dashboard › User Management.');
+    if(r.status===404)throw Error('Playlist não encontrada.');if(r.status===429)throw Error('O Spotify pediu para esperar. Tenta daqui a um minuto.');
+    if(!r.ok)throw Error('Spotify: HTTP '+r.status);return r.json()};
+  const rows=[],row=x=>x&&x.name&&x.artists?rows.push({title:x.name,artist:x.artists.map(a=>a.name).join(', ')}):0;
+  let title='Favoritas Spotify',next='me/tracks?limit=50';
+  if(s.k==='sp'){title=(await get('playlists/'+s.id+'?fields=name')).name||'Spotify';next='playlists/'+s.id+'/items?limit=50'}
+  while(next&&rows.length<10000){const j=await get(next);for(const i of j.items||[])row(i.item||i.track);next=j.next}
+  return{title,rows}}
+async function plFetch(s){
+  if(s.k==='am'){$('#xt').focus();throw Error('A Apple não deixa ler playlists por ligação. Copia as músicas da app Música e cola-as na caixa «Apple Music» (vê «Como ligar cada aplicação»).')}
+  if(s.k==='spx'||s.k==='dzx')throw Error('Esta ligação é curta. Abre-a no browser e copia o endereço completo (…/playlist/…).');
+  if(s.k==='ytl')throw Error('As playlists «Gostos» e «Ver mais tarde» do YouTube são sempre privadas. Copia as músicas para uma playlist pública ou não listada.');
+  if(s.k==='dz'){let t='';try{t=(await jsonp('https://api.deezer.com/playlist/'+s.id+'?output=jsonp')).title||''}catch(e){}return{title:t,rows:await dzAll('playlist/'+s.id+'/tracks')}}
+  if(s.k==='dzu')return{title:'Favoritas Deezer',rows:await dzAll('user/'+s.id+'/tracks')}
+  if(s.k==='yt')return ytAll(s.id);
+  const tk=st.get('sptok',null);if(!tk||tk.exp<Date.now()){await spLogin({u:$('#xu').value,n:$('#xn').value});return null}
+  return spAll(s,tk.t)}
+async function xlRun(){const m=$('#xm'),u=$('#xu').value.trim(),txt=$('#xt').value;$('#xr').innerHTML='';m.textContent='A ler a playlist…';
+  try{let r;
+    if(u){const s=plSource(u);if(!s)throw Error('Não reconheço esta ligação. Usa uma do Spotify, Apple Music, YouTube, YouTube Music ou Deezer.');r=await plFetch(s);if(!r)return}
+    else if(txt.trim())r={title:'',rows:parseList(txt)};
+    else throw Error('Cola a ligação da playlist ou a lista copiada.');
+    const rows=r.rows.map(t=>({title:cleanCell(t.title),artist:cleanCell(t.artist),link:t.link||''})).filter(t=>t.title);
+    if(!rows.length)throw Error('Não encontrei músicas nesta lista.');
+    const name=xlName($('#xn').value||r.title),a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob(zipStore(xlsxFiles(rows)),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name+'.xlsx';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    m.textContent=rows.length+' músicas em «'+name+'.xlsx». Guarda-o na pasta Referências Musica do Mac.';
+    $('#xr').innerHTML='<button class="btn alt" id="xp" style="margin-top:10px">Copiar prompt para este ficheiro</button>';
+    $('#xp').onclick=()=>copyText(YT_PROMPT.replace('[NOME_DO_FICHEIRO]',name).replace('[NOME_DA_SUBPASTA]',name)).then(ok=>toast(ok?'Prompt copiado':'Não foi possível copiar'))}
+  catch(e){m.textContent=e&&e.message||'Não foi possível ler a playlist.'}}
 function doImport(raw){
   const m=$('#msg');
   if(!songs.length){m.textContent='A biblioteca está vazia. Liga primeiro o Google Drive em Definições.';return}
@@ -960,6 +1082,7 @@ $('#carL').onclick=()=>carShuffle(songs,'A biblioteca está vazia.');
   car.addEventListener('click',e=>{if(e.target.closest('button,a'))return;if(swiped){swiped=false;return}toggle()})}
 build();songs.forEach(adoptKey);render();ui();restore();loadTags();loadCovers();startCarWatch();
 if(cfg.key&&cfg.folder)sync(drive.length>0);
+spReturn();
 setInterval(()=>{if(document.visibilityState==='visible')sync(true)},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastSync>15000)sync(true)});
 </script>

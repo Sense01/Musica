@@ -4,7 +4,7 @@ Leitor de música para iPhone (e computador) que toca as músicas de uma pasta d
 
 **Abrir:** https://sense01.github.io/Musica/
 
-Versão atual: **35**
+Versão atual: **36**
 
 ---
 
@@ -83,6 +83,11 @@ As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com inter
 ### Importar e transferir listas
 - **Importar lista:** cola uma playlist da app Música (Mac) ou um ficheiro `.txt`/`.rtf`, ou uma música por linha («Artista - Título»). As músicas que existem no Drive passam a favoritas.
 - **Gerar ficheiro com links do YouTube** (e só das não encontradas), em CSV.
+- **Excel de uma playlist** (em **Definições**): cria o ficheiro `.xlsx` (Título | Artista | Link YouTube) que o Prompt de Download usa. Limpa os caracteres estragados, guarda tudo como texto (um título que pareça uma data não vira data) e, no fim, o botão **Copiar prompt para este ficheiro** copia o prompt já com o nome do ficheiro preenchido.
+  - **Spotify:** inicia sessão e lê as **músicas de que gostaste** ou uma playlist tua/colaborativa. Precisa de uma app gratuita em developer.spotify.com (Redirect URI `https://sense01.github.io/Musica/`, Client ID colado na app). A conta que cria essa app tem de ter Premium (regra do Spotify desde 2026).
+  - **Apple Music:** a Apple não deixa ler playlists por ligação, por isso copia as músicas na app Música (Cmd+A, Cmd+C) e cola-as. No iPhone, podes usar um Atalho que copia a playlist.
+  - **YouTube / YouTube Music:** ligação de uma playlist pública ou não listada. Usa a tua chave de API com a «YouTube Data API v3» ativa e preenche a coluna Link.
+  - **Deezer:** ligação de uma playlist pública ou do teu perfil (favoritas). Não precisa de configuração.
 - **Prompt de Download** (em **Definições**): copia um prompt pronto para pedir ao Claude que descarregue as músicas de uma lista com o yt-dlp.
 
 ### Sem internet

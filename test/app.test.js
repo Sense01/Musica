@@ -14,6 +14,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function boot({store={},deezer=()=>[],fetch,setup}={}){
   const w=new JSDOM(HTML,{runScripts:'dangerously',url:'https://sense01.github.io/Musica/',pretendToBeVisual:true,beforeParse(w){
     w.indexedDB=indexedDB;
+    w.TextEncoder=TextEncoder;w.TextDecoder=TextDecoder;w.Blob=require('buffer').Blob;  // o jsdom não os traz
     for(const [k,v] of Object.entries(store))w.localStorage.setItem(k,JSON.stringify(v));
     w.HTMLMediaElement.prototype.play=()=>Promise.resolve();
     w.HTMLMediaElement.prototype.pause=()=>{};
@@ -266,4 +267,68 @@ test('modo carro: botão Waze abre o Waze sem destino e não pausa a música',()
   a.addEventListener('click',e=>e.preventDefault());  // não sair da página no teste
   a.click();
   assert.equal(w.eval('wantPlay'),false);             // tocar no Waze não mexe na música
+});
+
+// ---- Excel de uma playlist (para o Prompt de Download)
+// Lê um .xlsx «stored» (sem compressão) e devolve {nome: texto}
+async function unzip(blob){const u=new Uint8Array(await blob.arrayBuffer()),dv=new DataView(u.buffer),out={};let p=0;
+  while(dv.getUint32(p,true)===0x04034b50){const sz=dv.getUint32(p+18,true),nl=dv.getUint16(p+26,true),el=dv.getUint16(p+28,true);
+    const name=new TextDecoder().decode(u.slice(p+30,p+30+nl));out[name]=new TextDecoder().decode(u.slice(p+30+nl+el,p+30+nl+el+sz));p+=30+nl+el+sz}
+  return out}
+const cells=xml=>[...xml.matchAll(/<row r="(\d+)">(.*?)<\/row>/g)].map(m=>[...m[2].matchAll(/<c r="([A-C])\d+"[^>]*><is><t[^>]*>(.*?)<\/t>/g)].reduce((o,c)=>(o[c[1]]=c[2],o),{}));
+function bootXl(opts){const blobs=[];const w=boot({...opts,setup(w){w.URL.createObjectURL=b=>{blobs.push(b);return 'blob:x'};w.URL.revokeObjectURL=()=>{};w.HTMLAnchorElement.prototype.click=function(){blobs.name=this.download}}});return{w,blobs}}
+
+test('excel: regras do prompt (colunas, caracteres estragados, datas ficam texto, zip válido)',async()=>{
+  const w=boot();
+  assert.equal(w.eval('crc32(new TextEncoder().encode("123456789"))'),0xCBF43926);
+  assert.equal(w.eval('cleanCell("Don\\u0092t Stop\\u0085 \\u009fes")'),"Don't Stop... Yes");
+  assert.equal(w.eval('xlName("AC/DC: Hits?")'),'AC-DC- Hits-');
+  const k=u=>w.eval('plSource('+JSON.stringify(u)+')').k;
+  assert.equal(k('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=1'),'sp');
+  assert.equal(k('https://open.spotify.com/collection/tracks'),'spl');
+  assert.equal(k('https://music.apple.com/pt/playlist/favoritas/pl.u-abc'),'am');
+  assert.equal(k('https://music.youtube.com/playlist?list=PLabc123'),'yt');
+  assert.equal(k('https://www.youtube.com/playlist?list=LL'),'ytl');
+  assert.equal(k('https://www.deezer.com/pt/playlist/908622995'),'dz');
+});
+
+test('excel: playlist do Deezer gera o .xlsx com Título | Artista',async()=>{
+  const {w,blobs}=bootXl({deezer:(q,p)=>/tracks/.test(p)?[dz('Ana Moura','Desfado'),dz('Artista X','2026-02-04 00:00:00'),{title:'Fado\u0092s',artist:{name:'Mariza'}}]:[]});
+  w.eval("go('xl')");w.document.querySelector('#xu').value='https://www.deezer.com/pt/playlist/123';w.document.querySelector('#xn').value='Fado';
+  w.document.querySelector('#xg').click();await wait(200);
+  assert.equal(blobs.name,'Fado.xlsx');assert.match(w.document.querySelector('#xm').textContent,/3 músicas/);
+  const z=await unzip(blobs[0]);fs.writeFileSync('/tmp/drums-test.xlsx',Buffer.from(await blobs[0].arrayBuffer()));
+  const rows=cells(z['xl/worksheets/sheet1.xml']);
+  assert.deepEqual(rows[0],{A:'Título',B:'Artista',C:'Link YouTube (opcional)'});
+  assert.deepEqual(rows[1],{A:'Desfado',B:'Ana Moura'});
+  assert.equal(rows[2].A,'2026-02-04 00:00:00');   // texto, não data
+  assert.equal(rows[3].A,"Fado's");
+  // o botão seguinte copia o prompt com o nome do ficheiro preenchido
+  let copied='';Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async t=>{copied=t}},configurable:true});
+  w.document.querySelector('#xp').click();await wait(20);
+  assert.match(copied,/Lista de músicas: Fado\.xlsx/);assert.match(copied,/Musicas\/Fado/);
+});
+
+test('excel: Spotify (músicas de que gostei) com sessão iniciada',async()=>{
+  const seen=[];
+  const {w,blobs}=bootXl({store:{cfg:{spId:'CID'},sptok:{t:'TOK',exp:Date.now()+3e6}},fetch:(u,o)=>{seen.push([u,o&&o.headers&&o.headers.Authorization]);
+    const page=/offset=50/.test(u)?{items:[{track:{name:'Song B',artists:[{name:'B1'}]}}],next:null}
+      :{items:[{track:{name:'Song A',artists:[{name:'A1'},{name:'A2'}]}},{track:null}],next:'https://api.spotify.com/v1/me/tracks?offset=50&limit=50'};
+    return Promise.resolve({ok:true,status:200,json:async()=>page})}});
+  w.eval("go('xl')");w.document.querySelector('#xs').click();await wait(200);
+  assert.equal(seen[0][0],'https://api.spotify.com/v1/me/tracks?limit=50');assert.equal(seen[0][1],'Bearer TOK');
+  assert.equal(blobs.name,'Favoritas Spotify.xlsx');
+  const rows=cells((await unzip(blobs[0]))['xl/worksheets/sheet1.xml']);
+  assert.deepEqual(rows.slice(1),[{A:'Song A',B:'A1, A2'},{A:'Song B',B:'B1'}]);
+});
+
+test('excel: YouTube preenche o link e separa «Artista - Título»',async()=>{
+  const {w,blobs}=bootXl({store:{cfg:{key:'KEY'}},fetch:u=>Promise.resolve({ok:true,status:200,json:async()=>/playlists\?/.test(u)?{items:[{snippet:{title:'Gostos 2026'}}]}
+    :{items:[{snippet:{title:'Anitta - Envolver (Official Music Video)',videoOwnerChannelTitle:'AnittaVEVO',resourceId:{videoId:'abc'}}},
+             {snippet:{title:'Deleted video',resourceId:{videoId:'x'}}},
+             {snippet:{title:'Pós (Ao Vivo)',videoOwnerChannelTitle:'Felipe & Rodrigo - Topic',resourceId:{videoId:'def'}}}]}})});
+  w.eval("go('xl')");w.document.querySelector('#xu').value='https://music.youtube.com/playlist?list=PLx';w.document.querySelector('#xg').click();await wait(200);
+  assert.equal(blobs.name,'Gostos 2026.xlsx');
+  const rows=cells((await unzip(blobs[0]))['xl/worksheets/sheet1.xml']);
+  assert.deepEqual(rows.slice(1),[{A:'Envolver',B:'Anitta',C:'https://www.youtube.com/watch?v=abc'},{A:'Pós (Ao Vivo)',B:'Felipe &amp; Rodrigo',C:'https://www.youtube.com/watch?v=def'}]);
 });
