@@ -356,3 +356,40 @@ test('sem rede mas com a seguinte já guardada: passa a essa',async()=>{
   w.document.querySelector('#au').dispatchEvent(new w.Event('error'));await wait(80);
   assert.equal(w.eval('cur.title'),'S2');assert.equal(w.eval('au.src'),'blob:seguinte');
 });
+
+// Leitor simulado: o tempo, a duração e o estado ficam nas mãos do teste; mudar a fonte volta ao 0:00, como num browser
+function fakeAudio(w){const au=w.document.querySelector('#au');let t=0,src='';
+  Object.defineProperty(au,'currentTime',{configurable:true,get:()=>t,set:v=>{t=v}});
+  Object.defineProperty(au,'src',{configurable:true,get:()=>src,set:v=>{src=v;t=0}});
+  Object.defineProperty(au,'duration',{configurable:true,value:300});
+  Object.defineProperty(au,'readyState',{configurable:true,value:4});
+  return au}
+
+test('parou a meio sem erro: aos 150 s fica à espera, recarrega e volta aos 150 s',async()=>{
+  const w=boot({store:{drive3:[1,2,3].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''}))},
+    fetch:()=>Promise.resolve({ok:true,status:206,json:async()=>({})}),
+    setup(w){const st=w.setTimeout;w.setTimeout=(f,ms,...a)=>st(f,ms===15000?30:ms,...a)}});  // os 15 s passam depressa
+  const au=fakeAudio(w);
+  w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();
+  au.currentTime=150;au.dispatchEvent(new w.Event('timeupdate'));
+  const before=w.eval('att');
+  au.dispatchEvent(new w.Event('waiting'));await wait(150);              // o tempo não anda
+  assert.ok(w.eval('att')>before);                                       // voltou a carregar
+  assert.equal(w.eval('cur.title'),'S1');                                // a mesma música
+  assert.match(w.localStorage.getItem('plog'),/parou a meio/);
+  assert.equal(au.currentTime,0);
+  au.dispatchEvent(new w.Event('loadedmetadata'));
+  assert.equal(au.currentTime,150);                                      // retoma no mesmo segundo
+});
+
+test('ao abrir a app: uma falha da música restaurada não a põe a tocar nem salta',async()=>{
+  const w=boot({store:{drive3:[1,2,3].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''})),last:{id:'id000000000000002',t:42,q:[],qi:0}},
+    fetch:()=>Promise.resolve({ok:false,status:404,json:async()=>({error:{message:'File not found'}})})});
+  let plays=0;w.HTMLMediaElement.prototype.play=()=>{plays++;return Promise.resolve()};
+  const au=w.document.querySelector('#au');
+  assert.equal(w.eval('cur.title'),'S2');
+  for(let i=0;i<3;i++){au.dispatchEvent(new w.Event('error'));await wait(100)}
+  assert.equal(w.eval('cur.title'),'S2');
+  assert.equal(w.eval('wantPlay'),false);
+  assert.equal(plays,0);
+});

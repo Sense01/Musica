@@ -4,7 +4,7 @@ Leitor de música para iPhone (e computador) que toca as músicas de uma pasta d
 
 **Abrir:** https://sense01.github.io/Musica/
 
-Versão atual: **37**
+Versão atual: **38**
 
 ---
 
@@ -63,7 +63,10 @@ As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com inter
 - **Letras** sincronizadas: ficheiro `.lrc` no Drive, depois lrclib.net, depois as etiquetas do ficheiro. Tocar numa linha salta para esse momento.
 - **Transferir** a música para o aparelho.
 - Atalhos de teclado no computador: Espaço (tocar/pausa), ← → (10 s), Enter, Esc.
-- Se uma música falhar, a app tenta outra vez, passa à seguinte e regista a causa em **Drive → Registo de falhas de reprodução**.
+- Se uma música falhar, a app tenta outra vez (retomando no mesmo segundo), passa à seguinte e regista a causa em **Definições → Registo de falhas de reprodução**.
+- Se a música parar a meio sem erro (15 s à espera sem o tempo andar), recarrega e continua no mesmo ponto.
+- Etiquetas, capas e a pré-carga da música seguinte só usam a rede com a música em pausa ou já toda carregada.
+- Ao abrir a app, a última música fica pronta mas nunca começa a tocar sozinha, mesmo que falhe.
 
 ### Capas
 - Primeiro as capas guardadas dentro dos ficheiros; se não houver, procura no **Deezer**, depois no **iTunes**, depois no **MusicBrainz**.
