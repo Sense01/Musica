@@ -514,7 +514,7 @@ function render(){
     <button class="btn alt" id="rc" style="justify-self:start">Voltar a procurar capas em falta</button><small id="cvs"></small>
     <label style="margin-top:14px">Registo de falhas de reprodução</label><small id="plog" style="white-space:pre-wrap">${esc(plogs.join('\n'))||'Sem falhas registadas.'}</small>
     ${manual.length?'<button class="btn alt" id="cl">Remover músicas avulsas</button>':''}
-    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 39 · rede instável</small></div>`;
+    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 40 · rede instável</small></div>`;
     updCovStat();
     $('#carAuto').onchange=e=>{cfg.carAuto=e.target.checked;st.set('cfg',cfg);if(cfg.carAuto){startCarWatch();toast('Modo carro automático ligado')}else{stopCarWatch();toast('Modo carro automático desligado')}};
     $('#cv').onchange=e=>{cfg.covers=e.target.checked;st.set('cfg',cfg);if(cfg.covers)loadCovers()};
@@ -999,7 +999,8 @@ au.onended=()=>{if(sleepEnd){sleepEnd=false;wantPlay=false;toast('Temporizador: 
 let playErr=0;au.addEventListener('playing',()=>{playErr=0});
 // Registo das últimas falhas de reprodução (visível em Definições), para saber a causa real
 const plogs=st.get('plog',[]);
-function plog(t){plogs.unshift(new Date().toLocaleString('pt-PT')+' · '+(cur?cur.title+' · ':'')+t);plogs.length=Math.min(plogs.length,15);st.set('plog',plogs);const e=$('#plog');if(e)e.textContent=plogs.join('\n')}
+function plog(t){const l=(cur?cur.title+' · ':'')+t;if(plogs[0]&&plogs[0].endsWith(' · '+l))return;  // a mesma falha seguida fica só uma vez
+  plogs.unshift(new Date().toLocaleString('pt-PT')+' · '+(cur?cur.title+' · ':'')+t);plogs.length=Math.min(plogs.length,15);st.set('plog',plogs);const e=$('#plog');if(e)e.textContent=plogs.join('\n')}
 async function driveWhy(x){try{const r=await fetch(url(x),{headers:{Range:'bytes=0-1'},signal:AbortSignal.timeout?AbortSignal.timeout(10000):undefined});
   if(r.ok)return 'o Drive responde (HTTP '+r.status+')';let m='';try{const j=await r.json();m=j.error&&(j.error.message||j.error.status)||''}catch{}return 'Drive: HTTP '+r.status+(m?' · '+m:'')}
   catch(e){const m=e&&e.message||e;
@@ -1012,7 +1013,8 @@ async function playFail(why){if(!cur||failAtt===att||waitNet)return;failAtt=att;
   const d=await driveWhy(x);if(tok!==loadTok)return;
   if(netDown(d)){const g=gBlock(d);plog(why+code+' · '+d+(wantPlay?(g?' · à espera para tentar outra vez':' · à espera da rede'):''));
     if(!wantPlay){$('#tA').textContent=g?'O Google bloqueou ou limitou os downloads':'Sem ligação ao Drive';return}  // em pausa (ex.: ao abrir a app): não toca nem salta sozinha
-    if(g){netWait(x,tok,true);return}  // há rede: espera e tenta a mesma música outra vez
+    if(g){if(!retried){retried=true;setTimeout(()=>{if(tok===loadTok)setSrc(url(x),wantPlay,posT)},1500);return}  // há rede: o leitor não precisa de CORS, tenta logo outra vez
+      netWait(x,tok,true);return}
     if(pre&&pre.u&&queue[qi+1]&&pre.id===queue[qi+1].id){toast('Sem rede: passo à seguinte, que já estava guardada');nav(1);return}
     netWait(x,tok);return}
   plog(why+code+' · '+d);
@@ -1028,6 +1030,7 @@ function netWait(x,tok,g){const t0=Date.now();
   toast(g?'O Google limitou os downloads: tento outra vez a mesma música':'Sem rede: a música continua quando a ligação voltar');
   const stop=()=>{clearInterval(iv);removeEventListener('online',now);if(waitNet&&waitNet.stop===stop)waitNet=null};
   const now=async()=>{if(tok!==loadTok||waitNet?.stop!==stop)return stop();
+    if(g){stop();ui();setSrc(url(x),wantPlay,posT);return}  // Google: volta a tentar a música no leitor, sem depender do teste com CORS
     if(Date.now()-t0>15*60000){stop();wantPlay=false;ui();toast(g?'O Drive não voltou a responder. Carrega em ▶ para tentar outra vez.':'A rede não voltou. Carrega em ▶ para tentar outra vez.');return}
     const d=await driveWhy(x);if(tok!==loadTok||waitNet?.stop!==stop)return;
     if(!netDown(d)){stop();retried=false;ui();setSrc(url(x),wantPlay,posT)}};

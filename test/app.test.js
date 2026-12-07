@@ -420,8 +420,9 @@ test('Google sem CORS mas com rede: regista o bloqueio, não diz "sem ligação"
     fetch:(u,o)=>ok?Promise.resolve({ok:true,status:206,json:async()=>({})}):o&&o.mode==='no-cors'?Promise.resolve({type:'opaque',ok:false,status:0}):Promise.reject(new TypeError('Load failed'))});
   w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();
   w.eval("pre={id:queue[qi+1].id,u:'blob:seguinte',ctl:{abort(){}}}");
-  const au=w.document.querySelector('#au');
+  const au=w.document.querySelector('#au');const att0=w.eval('att');
   for(let i=0;i<3;i++){au.dispatchEvent(new w.Event('error'));await wait(80)}
+  assert.ok(w.eval('att')>att0);                                         // o leitor tentou logo outra vez (não precisa de CORS)
   const log=w.localStorage.getItem('plog');
   assert.match(log,/o Google bloqueou ou limitou os downloads/);assert.doesNotMatch(log,/sem ligação/);
   assert.equal(JSON.parse(log).length,1);
