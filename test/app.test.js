@@ -454,14 +454,16 @@ test('ao abrir a app: uma falha da música restaurada não a põe a tocar nem sa
   assert.equal(plays,0);
 });
 
-test('bloqueio do Google com chave: volta a tentar pelo download público do Drive',async()=>{
+test('bloqueio do Google com chave: volta a tentar pela API, nunca pelo download público (dá 403 no leitor)',async()=>{
   const w=boot({store:{drive3:[1,2].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''})),cfg:{key:'KEY',tags:false}},
     fetch:(u,o)=>o&&o.mode==='no-cors'?Promise.resolve({type:'opaque'}):Promise.reject(new TypeError('Load failed'))});
   w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();
   const au=w.document.querySelector('#au');
   assert.match(au.src,/googleapis\.com/);
   au.dispatchEvent(new w.Event('error'));await wait(120);
-  assert.match(au.src,/drive\.usercontent\.google\.com\/download\?id=id000000000000001/);
+  assert.match(au.src,/googleapis\.com\/drive\/v3\/files\/id000000000000001/);
+  w.document.querySelectorAll('.row')[1].click();
+  assert.match(au.src,/googleapis\.com\/drive\/v3\/files\/id000000000000002/);
 });
 
 test('músicas guardadas no aparelho: a pré-carga fica guardada e a música toca da cópia, sem pedir ao Drive',async()=>{
