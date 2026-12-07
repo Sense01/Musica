@@ -336,6 +336,8 @@ const st={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
 let cfg=st.get('cfg',{key:'',folder:''}),manual=st.get('manual',[]),favs=new Set(st.get('favs',[]));
 let lrc=st.get('lrc',{}),lyCache={},lyLines=[],lyIdx=-1,meta=st.get('meta',{}),covers=st.get('covers',{}),covUrl={},bad=new Set(),sleepT=0,sleepEnd=false,sortBy=st.get('sort','nome'),pls=st.get('pls',[]),hist=st.get('hist',[]),arg='',base=[],drive=st.get('drive3',[]),songs=[],queue=[],qi=-1,shuffle=false,repeat=0,view='home',cur=null,msg='';
 const au=$('#au');
+// v44: a leitura de etiquetas passa a vir desligada (evita o bloqueio do Google); quem a tinha ligada também fica desligado uma vez
+if(cfg.tags===true&&!cfg.t44){cfg.tags=false;cfg.t44=1;st.set('cfg',cfg)}
 
 const fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -515,14 +517,14 @@ function render(){
     <label>Chave de API</label><input class="q" id="k" value="${esc(cfg.key)}" autocomplete="off" style="margin:0">
     <label>Ligação ou ID da pasta</label><input class="q" id="f" value="${esc(cfg.folder)}" autocomplete="off" style="margin:0">
     <button class="btn" id="sv">Guardar e sincronizar</button><div id="msg">${esc(msg)}</div>
-    <label style="margin-top:14px;display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" id="tg" ${cfg.tags!==false?'checked':''}> Ler capas, álbuns e duração dos ficheiros (usa dados)</label>
+    <label style="margin-top:14px;display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" id="tg" ${cfg.tags===true?'checked':''}> Ler álbuns e capas de dentro dos ficheiros (faz muitos pedidos ao Drive e pode levar o Google a bloquear as músicas)</label>
     <label style="margin-top:8px;display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" id="lo" ${cfg.online!==false?'checked':''}> Procurar letras online (envia artista e título ao lrclib.net)</label>
     <label style="margin-top:8px;display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" id="cv" ${cfg.covers!==false?'checked':''}> Procurar capas online quando o ficheiro não tem (envia artista e título ao Deezer, iTunes e MusicBrainz)</label>
     <label style="margin-top:8px;display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" id="carAuto" ${cfg.carAuto===true?'checked':''}> Modo carro automático: liga acima de 20 km/h (usa a localização, só com a app aberta)</label>
     <button class="btn alt" id="rc" style="justify-self:start">Voltar a procurar capas em falta</button><small id="cvs"></small>
     <label style="margin-top:14px">Registo de falhas de reprodução</label><small id="plog" style="white-space:pre-wrap">${esc(plogs.join('\n'))||'Sem falhas registadas.'}</small>
     ${manual.length?'<button class="btn alt" id="cl">Remover músicas avulsas</button>':''}
-    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 43 · músicas voltam a tocar</small></div>`;
+    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 44 · menos pedidos ao Drive</small></div>`;
     updCovStat();
     $('#carAuto').onchange=e=>{cfg.carAuto=e.target.checked;st.set('cfg',cfg);if(cfg.carAuto){startCarWatch();toast('Modo carro automático ligado')}else{stopCarWatch();toast('Modo carro automático desligado')}};
     $('#cv').onchange=e=>{cfg.covers=e.target.checked;st.set('cfg',cfg);if(cfg.covers)loadCovers()};
@@ -770,7 +772,7 @@ async function thumb(img){const bl=new Blob([img],{type:img[0]===255?'image/jpeg
     const m=Math.min(im.naturalWidth,im.naturalHeight);c.getContext('2d').drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,0,0,128,128);return c.toDataURL('image/jpeg',.72)}
   finally{URL.revokeObjectURL(uu)}}
 async function tagOne(x){
-  if(!x||meta[x.id]!==undefined||cfg.tags===false||!cfg.key||manual.some(y=>y.id===x.id))return;
+  if(!x||meta[x.id]!==undefined||cfg.tags!==true||!cfg.key||manual.some(y=>y.id===x.id))return;
   meta[x.id]={};tagging.add(x.id);
   try{await tagRead(x)}finally{tagging.delete(x.id)}}
 async function tagRead(x){
@@ -780,8 +782,8 @@ async function tagRead(x){
   saveMeta()}
 let tagRun=false;
 async function loadTags(){
-  if(tagRun||cfg.tags===false||!cfg.key)return;tagRun=true;let n=0;
-  try{for(;;){if(cfg.tags===false||!cfg.key)break;const todo=songs.filter(x=>meta[x.id]===undefined&&!bad.has(x.id)&&!manual.some(y=>y.id===x.id)).slice(0,1);if(!todo.length)break;
+  if(tagRun||cfg.tags!==true||!cfg.key)return;tagRun=true;let n=0;
+  try{for(;;){if(cfg.tags!==true||!cfg.key)break;const todo=songs.filter(x=>meta[x.id]===undefined&&!bad.has(x.id)&&!manual.some(y=>y.id===x.id)).slice(0,1);if(!todo.length)break;
       while(audioBusy()||!driveOk())await new Promise(r=>setTimeout(r,5000));  // dá prioridade ao áudio e pára depois de um bloqueio do Google
       await Promise.all(todo.map(x=>tagOne(x).catch(()=>{})));n+=todo.length;await new Promise(r=>setTimeout(r,4000));  // uma música a cada 4 s, para não gastar o limite do Drive
       if(n%10===0){build();refresh()}}}
@@ -789,7 +791,7 @@ async function loadTags(){
 
 // ---- Capas online (Deezer, iTunes, MusicBrainz) ----
 const tagging=new Set(),covErr=new Set();
-const tagsDone=x=>cfg.tags===false||!cfg.key||manual.some(y=>y.id===x.id)||bad.has(x.id)||(meta[x.id]!==undefined&&!tagging.has(x.id));
+const tagsDone=x=>cfg.tags!==true||!cfg.key||manual.some(y=>y.id===x.id)||bad.has(x.id)||(meta[x.id]!==undefined&&!tagging.has(x.id));
 const big=u=>u?u.replace(/\/\d+x\d+(bb)?\.(jpg|png|webp)$/i,'/600x600bb.jpg'):'';
 const clean=s=>String(s||'').replace(/[\(\[][^\)\]]*[\)\]]/g,' ').replace(/[#@]\S+/g,' ').replace(/\s+-\s+(official|lyric|letra|audio|video|ao vivo|live).*$/i,'').replace(/\s+/g,' ').trim();
 const artistParts=x=>x.artist==='Google Drive'?[]:x.artist.replace(/[#@]\S+/g,' ').split(/\s*,\s*|\s+&\s+|\s+e\s+|\s+and\s+|\s+x\s+|\s+(?:feat|ft)\.?\s+/i).map(t=>t.trim()).filter(t=>norm(t).length>1);
@@ -896,7 +898,7 @@ async function getLyrics(x){
   const id=lrc[norm(x.fn||x.title)];
   if(id&&cfg.key){try{const r=await fetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media&key='+encodeURIComponent(cfg.key));if(r.ok)return await r.text()}catch(e){}}
   if(cfg.online!==false){const t=await lrclib(x);if(t)return t}
-  if(cfg.key&&!manual.some(y=>y.id===x.id)){try{const r=await readTag(x);if(r&&r.ly)return r.ly}catch(e){}}
+  if(cfg.key&&cfg.tags===true&&!manual.some(y=>y.id===x.id)){try{const r=await readTag(x);if(r&&r.ly)return r.ly}catch(e){}}
   return null}
 async function loadLyrics(){const x=cur,ly=$('#ly');if(!ly)return;lyLines=[];lyIdx=-1;
   if(!x){ly.innerHTML='<div class="empty">Escolhe uma música.</div>';return}
@@ -969,7 +971,7 @@ function prefetchNext(){const nx=queue[qi+1]||(repeat===2?queue[0]:null);if(!dri
   const p={id:nx.id,u:null,ctl:new AbortController()};pre=p;
   fetch(url(nx),{signal:p.ctl.signal}).then(r=>{if(!r.ok||+(r.headers.get('content-length')||0)>60e6)throw 0;return r.blob()})
     .then(b=>{acPut(nx.id,b);if(pre===p&&b.size)p.u=URL.createObjectURL(b)}).catch(()=>{if(pre===p)pre=null})}
-const tryPre=()=>{if(!au.paused&&loaded())prefetchNext()};['progress','canplaythrough','playing'].forEach(e=>au.addEventListener(e,tryPre));
+// a pré-carga automática da seguinte está desligada: cada download extra aproxima o bloqueio do Google («automated queries»)
 function tryPlay(){wantPlay=true;au.play().catch(e=>{if(e&&(e.name==='AbortError'||e.name==='NotSupportedError'))return;plog('O sistema recusou tocar ('+(e&&e.name||'erro')+')');
   if(e&&e.name==='NotAllowedError'){wantPlay=false;ui();toast('O iPhone pausou a reprodução. Carrega em ▶ para continuar.')}})}
 let homeA=[],homeB=[];

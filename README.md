@@ -27,7 +27,7 @@ As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com inter
 
 - Formato recomendado: `Artista - Título.mp3` (também `m4a`, `aac`, `wav`, `flac`, `ogg`, `opus`).
 - Números no início são ignorados: `173 - Artista - Título.mp3` e `01. Título.mp3` funcionam.
-- Se o ficheiro tiver etiquetas (ID3), o título, o artista, o álbum, o número da faixa e a capa vêm das etiquetas.
+- Se o ficheiro tiver etiquetas (ID3), o título, o artista, o álbum, o número da faixa e a capa podem vir das etiquetas. A leitura vem **desligada** (Definições → «Ler álbuns e capas de dentro dos ficheiros»): cada leitura é um download ao Drive e, com muitos, o Google bloqueia a chave («automated queries») e nenhuma música toca. Sem ela, o título e o artista vêm do nome do ficheiro e as capas do Deezer/iTunes.
 - Letras: um ficheiro `.lrc` com o mesmo nome do áudio, na mesma pasta.
 
 ---
@@ -65,7 +65,7 @@ As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com inter
 - Atalhos de teclado no computador: Espaço (tocar/pausa), ← → (10 s), Enter, Esc.
 - Se uma música falhar, a app tenta outra vez (retomando no mesmo segundo), passa à seguinte e regista a causa em **Definições → Registo de falhas de reprodução**.
 - Se a música parar a meio sem erro (15 s à espera sem o tempo andar), recarrega e continua no mesmo ponto.
-- Etiquetas, capas e a pré-carga da música seguinte só usam a rede com a música em pausa ou já toda carregada.
+- Cada música que tocas é um único download ao Drive: não há pré-carga da seguinte.
 - Ao abrir a app, a última música fica pronta mas nunca começa a tocar sozinha, mesmo que falhe.
 
 ### Capas
@@ -95,7 +95,7 @@ As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com inter
 
 ### Sem internet
 
-- **Rede instável (carro, túneis):** enquanto uma música toca, a seguinte fica guardada em memória e toca mesmo que a rede caia. Se a ligação ao Drive falhar, a app fica na mesma música, diz «continuo quando a rede voltar» e retoma sozinha (até 15 minutos), em vez de saltar músicas.
+- **Rede instável (carro, túneis):** se a ligação ao Drive falhar, a app fica na mesma música, diz «continuo quando a rede voltar» e retoma sozinha (até 15 minutos), em vez de saltar músicas.
 - A app abre sem rede (as músicas continuam a precisar do Drive).
 - Com rede, vai sempre buscar a versão mais recente.
 

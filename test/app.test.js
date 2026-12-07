@@ -480,3 +480,20 @@ test('músicas guardadas no aparelho: a pré-carga fica guardada e a música toc
   assert.equal(w.eval('cur.title'),'S2');assert.match(w.document.querySelector('#au').src,/^blob:/);
   assert.equal(seen.length,0);                                           // nenhum pedido ao Drive
 });
+
+test('por defeito, tocar uma música não faz downloads extra ao Drive (sem etiquetas nem pré-carga)',async()=>{
+  const media=[];
+  const w=boot({store:{drive3:[1,2,3].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''})),cfg:{key:'KEY',folder:'F'},last:null},
+    fetch:u=>{if(/alt=media/.test(u))media.push(u);return Promise.reject(new TypeError('Load failed'))}});
+  w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();
+  const au=w.document.querySelector('#au');
+  assert.match(au.src,/googleapis\.com\/drive\/v3\/files\/id000000000000001\?alt=media/);
+  for(const e of ['playing','progress','canplaythrough','pause'])au.dispatchEvent(new w.Event(e));
+  await wait(300);
+  assert.deepEqual(media,[]);
+});
+
+test('quem tinha a leitura de etiquetas ligada fica com ela desligada na v44',()=>{
+  const w=boot({store:{cfg:{key:'KEY',folder:'F',tags:true}}});
+  assert.equal(w.eval('cfg.tags'),false);
+});
