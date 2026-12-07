@@ -453,3 +453,28 @@ test('ao abrir a app: uma falha da música restaurada não a põe a tocar nem sa
   assert.equal(w.eval('wantPlay'),false);
   assert.equal(plays,0);
 });
+
+test('bloqueio do Google com chave: volta a tentar pelo download público do Drive',async()=>{
+  const w=boot({store:{drive3:[1,2].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''})),cfg:{key:'KEY',tags:false}},
+    fetch:(u,o)=>o&&o.mode==='no-cors'?Promise.resolve({type:'opaque'}):Promise.reject(new TypeError('Load failed'))});
+  w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();
+  const au=w.document.querySelector('#au');
+  assert.match(au.src,/googleapis\.com/);
+  au.dispatchEvent(new w.Event('error'));await wait(120);
+  assert.match(au.src,/drive\.usercontent\.google\.com\/download\?id=id000000000000001/);
+});
+
+test('músicas guardadas no aparelho: a pré-carga fica guardada e a música toca da cópia, sem pedir ao Drive',async()=>{
+  const store=new Map();const seen=[];
+  const w=boot({store:{drive3:[1,2].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''})),cfg:{key:'KEY',tags:false}},
+    fetch:u=>{seen.push(u);return Promise.resolve({ok:true,status:200,headers:{get:()=>'1000'},blob:async()=>new w.Blob(['mp3'],{type:'audio/mpeg'})})},
+    setup(w){w.caches={open:async()=>({put:async(k,r)=>{store.set(k,r)},match:async k=>store.get(k),delete:async k=>store.delete(k)})};
+      w.Response=class{constructor(b){this.b=b}async blob(){return this.b}};let n=0;w.URL.createObjectURL=()=>'blob:c'+(++n);w.URL.revokeObjectURL=()=>{}}});
+  w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();
+  w.eval('prefetchNext()');await wait(50);
+  assert.equal(w.eval('JSON.stringify(acIds)'),'["id000000000000002"]');
+  w.eval('pre=null');seen.length=0;
+  w.eval('nav(1)');await wait(50);
+  assert.equal(w.eval('cur.title'),'S2');assert.match(w.document.querySelector('#au').src,/^blob:/);
+  assert.equal(seen.length,0);                                           // nenhum pedido ao Drive
+});
