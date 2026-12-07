@@ -430,6 +430,18 @@ test('Google sem CORS mas com rede: regista o bloqueio, não diz "sem ligação"
   assert.match(w.document.querySelector('#tA').textContent,/Google limitou/);
 });
 
+test('depois de um bloqueio do Google: 30 min sem pré-carga nem leitura de etiquetas; etiquetas pedem só o início do ficheiro',async()=>{
+  const seen=[];
+  const w=boot({store:{drive3:[1,2,3].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''})),cfg:{key:'KEY',tags:false}},
+    fetch:(u,o)=>{seen.push(o||{});return Promise.reject(new TypeError('Load failed'))}});
+  w.eval("readTag({id:'id000000000000009'}).catch(()=>{})");await wait(20);
+  assert.equal(seen[0].headers.Range,'bytes=0-524287');
+  w.eval("driveCool=Date.now()+60000");seen.length=0;
+  w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();await wait(20);
+  w.eval('prefetchNext()');
+  assert.equal(w.eval('pre'),null);assert.equal(seen.length,0);
+});
+
 test('ao abrir a app: uma falha da música restaurada não a põe a tocar nem salta',async()=>{
   const w=boot({store:{drive3:[1,2,3].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''})),last:{id:'id000000000000002',t:42,q:[],qi:0}},
     fetch:()=>Promise.resolve({ok:false,status:404,json:async()=>({error:{message:'File not found'}})})});

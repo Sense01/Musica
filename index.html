@@ -514,7 +514,7 @@ function render(){
     <button class="btn alt" id="rc" style="justify-self:start">Voltar a procurar capas em falta</button><small id="cvs"></small>
     <label style="margin-top:14px">Registo de falhas de reprodução</label><small id="plog" style="white-space:pre-wrap">${esc(plogs.join('\n'))||'Sem falhas registadas.'}</small>
     ${manual.length?'<button class="btn alt" id="cl">Remover músicas avulsas</button>':''}
-    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 40 · rede instável</small></div>`;
+    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 41 · menos pedidos ao Drive</small></div>`;
     updCovStat();
     $('#carAuto').onchange=e=>{cfg.carAuto=e.target.checked;st.set('cfg',cfg);if(cfg.carAuto){startCarWatch();toast('Modo carro automático ligado')}else{stopCarWatch();toast('Modo carro automático desligado')}};
     $('#cv').onchange=e=>{cfg.covers=e.target.checked;st.set('cfg',cfg);if(cfg.covers)loadCovers()};
@@ -749,7 +749,7 @@ function id3(u){
   return r}
 async function readTag(x){
   const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),20000);try{return await readTag2(x,ctl)}finally{clearTimeout(to)}}
-async function readTag2(x,ctl){const r=await fetch(url(x),{signal:ctl.signal});if(!r.ok)throw 0;
+async function readTag2(x,ctl){const r=await fetch(url(x),{headers:{Range:'bytes=0-524287'},signal:ctl.signal});if(!r.ok)throw 0;
   const rd=r.body.getReader(),ch=[];let n=0,need=10;
   for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;
     if(need===10&&n>=10){const h=new Uint8Array(10);let k=0;for(const c of ch){for(let i=0;i<c.length&&k<10;i++)h[k++]=c[i]}
@@ -774,8 +774,8 @@ let tagRun=false;
 async function loadTags(){
   if(tagRun||cfg.tags===false||!cfg.key)return;tagRun=true;let n=0;
   try{for(;;){if(cfg.tags===false||!cfg.key)break;const todo=songs.filter(x=>meta[x.id]===undefined&&!bad.has(x.id)&&!manual.some(y=>y.id===x.id)).slice(0,1);if(!todo.length)break;
-      while(audioBusy())await new Promise(r=>setTimeout(r,1000));  // dá prioridade ao áudio
-      await Promise.all(todo.map(x=>tagOne(x).catch(()=>{})));n+=todo.length;await new Promise(r=>setTimeout(r,1000));
+      while(audioBusy()||!driveOk())await new Promise(r=>setTimeout(r,5000));  // dá prioridade ao áudio e pára depois de um bloqueio do Google
+      await Promise.all(todo.map(x=>tagOne(x).catch(()=>{})));n+=todo.length;await new Promise(r=>setTimeout(r,4000));  // uma música a cada 4 s, para não gastar o limite do Drive
       if(n%10===0){build();refresh()}}}
   finally{tagRun=false;if(n){build();refresh()}loadCovers()}}
 
@@ -934,9 +934,11 @@ function play(i,from){
   base=arr.slice();queue=arr.slice();if(shuffle){const c=arr[i];queue=mix(arr.filter((_,k)=>k!==i));queue.unshift(c);qi=0}else qi=i;
   load()}
 function load(){cur=queue[qi];if(view==='lyrics')setTimeout(loadLyrics,0);posT=0;hist=[cur.id,...hist.filter(i=>i!==cur.id)].slice(0,30);st.set('hist',hist);
-  const tok=++loadTok;retried=false;if(waitNet)waitNet.stop();if(curBlob){URL.revokeObjectURL(curBlob);curBlob=null}
+  const tok=++loadTok;retried=false;netTry=0;if(waitNet)waitNet.stop();if(curBlob){URL.revokeObjectURL(curBlob);curBlob=null}
   let s=url(cur);if(pre&&pre.id===cur.id&&pre.u){s=curBlob=pre.u;pre=null}else dropPre();
   setSrc(s);ui();media()}
+// depois de um bloqueio ou limite do Google: 30 min sem pedidos extra ao Drive (etiquetas, pré-carga)
+let driveCool=0;const driveOk=()=>Date.now()>driveCool;
 let loadTok=0,retried=false,wantPlay=false,att=0,failAtt=-1,curBlob=null,pre=null,waitNet=null,posT=0,stallT=null,infoFor=null;
 // posição da música atual: ao recarregar (nova tentativa, rede de volta) retoma no mesmo segundo
 au.addEventListener('timeupdate',()=>{if(au.currentTime>0)posT=au.currentTime});
@@ -951,12 +953,12 @@ au.addEventListener('waiting',()=>{const a=att,t=au.currentTime;clearTimeout(sta
 // etiquetas, capas e pré-carga só com a música em pausa ou já toda carregada
 const loaded=()=>{try{const b=au.buffered,d=au.duration;return d>0&&b.length>0&&b.end(b.length-1)>=d-.5}catch{return false}};
 const audioBusy=()=>wantPlay&&!loaded();
-function curInfo(){const x=cur;if(!x||infoFor===x.id||audioBusy())return;infoFor=x.id;
+function curInfo(){const x=cur;if(!x||infoFor===x.id||audioBusy()||!driveOk())return;infoFor=x.id;
   tagOne(x).then(()=>coverOne(x)).then(()=>{if(cur===x){ui();media()}}).catch(()=>{})}
 ['progress','pause','canplaythrough'].forEach(e=>au.addEventListener(e,curInfo));
 // Rede instável (carro, túneis): enquanto uma música toca, a seguinte fica guardada em memória
 function dropPre(){if(pre){try{pre.ctl.abort()}catch{}if(pre.u)URL.revokeObjectURL(pre.u);pre=null}}
-function prefetchNext(){const nx=queue[qi+1]||(repeat===2?queue[0]:null);if(!nx||nx===cur||(pre&&pre.id===nx.id))return;dropPre();
+function prefetchNext(){const nx=queue[qi+1]||(repeat===2?queue[0]:null);if(!driveOk()||!nx||nx===cur||(pre&&pre.id===nx.id))return;dropPre();
   const p={id:nx.id,u:null,ctl:new AbortController()};pre=p;
   fetch(url(nx),{signal:p.ctl.signal}).then(r=>{if(!r.ok||+(r.headers.get('content-length')||0)>60e6)throw 0;return r.blob()})
     .then(b=>{if(pre===p&&b.size)p.u=URL.createObjectURL(b)}).catch(()=>{if(pre===p)pre=null})}
@@ -971,7 +973,7 @@ function nav(d){if(!queue.length)return;let n=qi+d;
 // ▶ depois de uma falha (pendente, à espera da rede, erro ou sem dados): pára a espera e volta sempre a carregar a música, no mesmo segundo
 function toggle(){if(!cur){if(songs.length){shown=songs;play(0)}return}
   if(au.paused){const stuck=failAtt===att||!!waitNet||!!au.error||au.readyState<3;if(waitNet)waitNet.stop();
-    if(stuck){retried=false;setSrc(url(cur),true,posT)}else tryPlay()}
+    if(stuck){retried=false;netTry=0;setSrc(url(cur),true,posT)}else tryPlay()}
   else{if(waitNet)waitNet.stop();wantPlay=false;au.pause()}}
 // Prompt para descarregar músicas de referência com o yt-dlp (botão nas definições)
 const YT_PROMPT="Olá! Quero descarregar músicas de referência para estudar ritmos, usando o yt-dlp.\n\nPASTA E FICHEIRO\n- Pasta no meu Mac: ~/Desktop/Referências Musica  (se não estiver ligada, pede-me acesso)\n- Lista de músicas: [NOME_DO_FICHEIRO].xlsx dentro dessa pasta\n- Colunas: Título | Artista | Link YouTube (opcional)\n- Guarda os MP3 numa subpasta nova: Musicas/[NOME_DA_SUBPASTA]\n\nCOMO FAZER\n1. Corre tudo no shell do meu computador (device_bash). Instala o yt-dlp com\n   \"pip install --user yt-dlp\" se faltar. O ffmpeg já lá está.\n2. Antes de começar, pede logo autorização para apagar na pasta, para o yt-dlp\n   conseguir remover os .webm temporários depois de converter.\n3. Para cada linha: se a coluna Link tiver um link de vídeo direto (watch?v= ou youtu.be),\n   usa-o. Caso contrário, pesquisa \"ytsearch1:Artista Título\".\n   Prefere a versão de estúdio/áudio oficial; evita 'live', 'cover' e 'karaoke'\n   (a não ser que o próprio título do Excel diga \"Ao Vivo\" ou \"Live\").\n   Formato: MP3, melhor qualidade (-x --audio-format mp3 --audio-quality 0 --no-playlist).\n4. Nome de cada ficheiro: \"NNN - Artista - Título.mp3\", com NNN = número da linha.\n   Troca os caracteres proibidos \\ / : * ? \" < > | por \"-\".\n5. Corrige os caracteres estragados do Excel antes de pesquisar:\n   _x0092_ → '   _x0085_ → ...   _x009f_ → Y\n6. Se uma música já existir noutra linha, copia o MP3 em vez de descarregar.\n7. Os processos em segundo plano são parados no fim de cada comando. Por isso, corre\n   por blocos de cerca de 140 segundos, salta o que já existe e retoma onde parou.\n8. Não repitas falhas a meio: guarda-as numa lista para saltar e tenta-as outra vez\n   só no fim. Se voltarem a falhar, tenta uma pesquisa mais simples\n   (só artista principal + título, sem palavrões nem \"(Original Mix)\").\n9. Se um título aparecer como data (ex.: 2026-02-04 00:00:00), não adivinhes:\n   anota-o e pergunta-me.\n10. No fim: apaga os .webm/.part que ficarem (só os que já têm MP3) e escreve\n    falhados.txt na subpasta com as que faltam e o motivo.\n\nRESUMO FINAL\nDiz-me quantas músicas descarregaste do total, quais faltam e porquê, e o tamanho da pasta.\nNão precisas de narrar cada bloco.";
@@ -1011,6 +1013,7 @@ async function driveWhy(x){try{const r=await fetch(url(x),{headers:{Range:'bytes
 const netDown=d=>/^sem ligação|^o Google bloqueou/.test(d),gBlock=d=>/^o Google bloqueou/.test(d);
 async function playFail(why){if(!cur||failAtt===att||waitNet)return;failAtt=att;const x=cur,tok=loadTok,code=au.error?' · código '+au.error.code:'';
   const d=await driveWhy(x);if(tok!==loadTok)return;
+  if(gBlock(d)||/^Drive: HTTP (403|429)/.test(d))driveCool=Date.now()+30*60000;
   if(netDown(d)){const g=gBlock(d);plog(why+code+' · '+d+(wantPlay?(g?' · à espera para tentar outra vez':' · à espera da rede'):''));
     if(!wantPlay){$('#tA').textContent=g?'O Google bloqueou ou limitou os downloads':'Sem ligação ao Drive';return}  // em pausa (ex.: ao abrir a app): não toca nem salta sozinha
     if(g){if(!retried){retried=true;setTimeout(()=>{if(tok===loadTok)setSrc(url(x),wantPlay,posT)},1500);return}  // há rede: o leitor não precisa de CORS, tenta logo outra vez
@@ -1025,16 +1028,20 @@ async function playFail(why){if(!cur||failAtt===att||waitNet)return;failAtt=att;
   else{wantPlay=false;toast('Parei: várias músicas seguidas falharam. Vê o registo em Definições.')}}
 au.onerror=()=>playFail('erro do leitor');
 // Sem ligação ao Drive (ou o Google a limitar): fica na mesma música e tenta outra vez quando o Drive voltar a responder (até 15 min)
-function netWait(x,tok,g){const t0=Date.now();
+let netTry=0;au.addEventListener('playing',()=>{netTry=0});
+function netWait(x,tok,g){const t0=Date.now();let ms=g?Math.min(8000*2**netTry++,300000):8000,tm=null;  // Google: 8 s, 16 s, 32 s… até 5 min
+  if(g&&netTry>7){wantPlay=false;ui();$('#tA').textContent='O Google continua a limitar os downloads';toast('O Google continua a limitar os downloads. Tenta mais tarde.');return}
   $('#tA').textContent=g?'O Google limitou os downloads · tento outra vez daqui a pouco':'Sem ligação ao Drive · continuo quando a rede voltar';
   toast(g?'O Google limitou os downloads: tento outra vez a mesma música':'Sem rede: a música continua quando a ligação voltar');
-  const stop=()=>{clearInterval(iv);removeEventListener('online',now);if(waitNet&&waitNet.stop===stop)waitNet=null};
+  const stop=()=>{clearTimeout(tm);removeEventListener('online',now);if(waitNet&&waitNet.stop===stop)waitNet=null};
+  const later=()=>{clearTimeout(tm);tm=setTimeout(now,ms);if(!g)ms=Math.min(ms*2,120000)};  // sem rede: 8 s, 16 s… até 2 min (o evento 'online' tenta logo)
   const now=async()=>{if(tok!==loadTok||waitNet?.stop!==stop)return stop();
     if(g){stop();ui();setSrc(url(x),wantPlay,posT);return}  // Google: volta a tentar a música no leitor, sem depender do teste com CORS
-    if(Date.now()-t0>15*60000){stop();wantPlay=false;ui();toast(g?'O Drive não voltou a responder. Carrega em ▶ para tentar outra vez.':'A rede não voltou. Carrega em ▶ para tentar outra vez.');return}
+    if(Date.now()-t0>15*60000){stop();wantPlay=false;ui();toast('A rede não voltou. Carrega em ▶ para tentar outra vez.');return}
+    if(navigator.onLine===false)return later();  // o aparelho diz que está sem rede: nem pergunta ao Drive
     const d=await driveWhy(x);if(tok!==loadTok||waitNet?.stop!==stop)return;
-    if(!netDown(d)){stop();retried=false;ui();setSrc(url(x),wantPlay,posT)}};
-  const iv=setInterval(now,8000);addEventListener('online',now);waitNet={stop}}
+    if(!netDown(d)){stop();retried=false;ui();setSrc(url(x),wantPlay,posT)}else later()};
+  addEventListener('online',now);waitNet={stop};later()}
 function tick(){const d=au.duration,t=au.currentTime,p=d?t/d:0;lyTick();
   if(carOn){$('#carBar').style.width=p*100+'%';$('#carCur').textContent=fmt(t);$('#carDur').textContent=d?'-'+fmt(d-t):'-0:00'}
   ['#seek','#tSeek'].forEach(i=>{const k=$(i);if(!k.dataset.d){k.value=p*1000;k.style.setProperty('--p',p*100+'%')}});
