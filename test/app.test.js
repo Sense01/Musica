@@ -382,6 +382,53 @@ test('parou a meio sem erro: aos 150 s fica à espera, recarrega e volta aos 150
   assert.equal(au.currentTime,150);                                      // retoma no mesmo segundo
 });
 
+test('parou a meio sem rede: carregar ▶ volta a carregar a mesma música e toca',async()=>{
+  const w=boot({store:{drive3:[1,2,3].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''}))},
+    setup(w){const st=w.setTimeout;w.setTimeout=(f,ms,...a)=>st(f,ms===15000?30:ms,...a)}});  // sem rede (fetch falha sempre)
+  const au=fakeAudio(w);
+  w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();
+  au.currentTime=150;au.dispatchEvent(new w.Event('timeupdate'));
+  au.dispatchEvent(new w.Event('waiting'));await wait(150);
+  const log=w.localStorage.getItem('plog');
+  assert.match(log,/parou a meio · sem ligação ao Drive \(Load failed\) · o aparelho diz que (tem|está sem) rede · à espera da rede/);
+  assert.ok(w.eval('waitNet'));
+  let plays=0;w.HTMLMediaElement.prototype.play=()=>{plays++;return Promise.resolve()};
+  const before=w.eval('att');
+  w.document.querySelector('[data-a="play"]').click();
+  assert.ok(w.eval('att')>before);                                       // voltou a carregar
+  assert.equal(w.eval('waitNet'),null);                                  // deixou de esperar
+  assert.equal(w.eval('cur.title'),'S1');
+  assert.ok(plays>0);assert.equal(w.eval('wantPlay'),true);              // e toca
+  au.dispatchEvent(new w.Event('loadedmetadata'));
+  assert.equal(au.currentTime,150);                                      // no mesmo segundo
+});
+
+test('pausa durante a espera pela rede pára a espera',async()=>{
+  const w=boot({store:{drive3:[1,2].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''}))}});
+  const au=w.document.querySelector('#au');
+  w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();
+  au.dispatchEvent(new w.Event('error'));await wait(80);
+  assert.ok(w.eval('waitNet'));
+  Object.defineProperty(au,'paused',{configurable:true,value:false});
+  w.eval('toggle()');
+  assert.equal(w.eval('waitNet'),null);assert.equal(w.eval('wantPlay'),false);
+});
+
+test('Google sem CORS mas com rede: regista o bloqueio, não diz "sem ligação" e não salta',async()=>{
+  let ok=false;
+  const w=boot({store:{drive3:[1,2,3].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''}))},
+    fetch:(u,o)=>ok?Promise.resolve({ok:true,status:206,json:async()=>({})}):o&&o.mode==='no-cors'?Promise.resolve({type:'opaque',ok:false,status:0}):Promise.reject(new TypeError('Load failed'))});
+  w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();
+  w.eval("pre={id:queue[qi+1].id,u:'blob:seguinte',ctl:{abort(){}}}");
+  const au=w.document.querySelector('#au');
+  for(let i=0;i<3;i++){au.dispatchEvent(new w.Event('error'));await wait(80)}
+  const log=w.localStorage.getItem('plog');
+  assert.match(log,/o Google bloqueou ou limitou os downloads/);assert.doesNotMatch(log,/sem ligação/);
+  assert.equal(JSON.parse(log).length,1);
+  assert.equal(w.eval('cur.title'),'S1');assert.ok(w.eval('waitNet'));   // fica na mesma, à espera
+  assert.match(w.document.querySelector('#tA').textContent,/Google limitou/);
+});
+
 test('ao abrir a app: uma falha da música restaurada não a põe a tocar nem salta',async()=>{
   const w=boot({store:{drive3:[1,2,3].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''})),last:{id:'id000000000000002',t:42,q:[],qi:0}},
     fetch:()=>Promise.resolve({ok:false,status:404,json:async()=>({error:{message:'File not found'}})})});
