@@ -529,7 +529,7 @@ function render(){
     <button class="btn alt" id="rc" style="justify-self:start">Voltar a procurar capas em falta</button><small id="cvs"></small>
     <label style="margin-top:14px">Registo de falhas de reprodução</label><small id="plog" style="white-space:pre-wrap">${esc(plogs.join('\n'))||'Sem falhas registadas.'}</small>
     ${manual.length?'<button class="btn alt" id="cl">Remover músicas avulsas</button>':''}
-    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 46 · animação de download ondulada</small></div>`;
+    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 47 · o anel de download fecha sempre o círculo</small></div>`;
     updCovStat();
     $('#carAuto').onchange=e=>{cfg.carAuto=e.target.checked;st.set('cfg',cfg);if(cfg.carAuto){startCarWatch();toast('Modo carro automático ligado')}else{stopCarWatch();toast('Modo carro automático desligado')}};
     $('#cv').onchange=e=>{cfg.covers=e.target.checked;st.set('cfg',cfg);if(cfg.covers)loadCovers()};
@@ -969,27 +969,31 @@ function fetchSong(x){const ctl=new AbortController(),job={id:x.id,ctl,p:0,on:nu
   return job}
 function getSong(x,play=true,t=0,job){if(dlJob&&dlJob!==job)dlJob.ctl.abort();
   const a=++att;if(play){wantPlay=true;unlock()}
-  const j=dlJob=job||fetchSong(x);j.on=dlUi;ui();
-  j.promise.then(b=>{if(dlJob!==j)return;dlJob=null;if(a!==att||x!==cur){ui();return}
+  const j=dlJob=job||fetchSong(x);j.on=dlUi;ringEnd=false;ringP=0;ui();
+  j.promise.then(b=>{if(dlJob!==j)return;dlJob=null;if(j.p>0)ringEnd=true;  // o anel acaba a volta mesmo que o download tenha sido rápido
+      if(a!==att||x!==cur){ui();return}
       dropBlob();curBlob=URL.createObjectURL(b);setSrc(curBlob,wantPlay,t);ui()},
     e=>{if(dlJob!==j)return;dlJob=null;ui();if(a!==att||x!==cur)return;
       playFail(j.why||'o download falhou'+(e&&/^HTTP/.test(e.message)?' ('+e.message+')':''))})}
 // progresso do download à volta do botão de play: onda que avança (Material 3 Expressive); sem tamanho conhecido, um arco ondulado a rodar
-let ringRaf=0,ringP=0;const calm=()=>matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+let ringRaf=0,ringP=0,ringEnd=false;const calm=()=>matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 function wavePath(a0,a1,amp,ph){if(a1-a0<.01)return '';const r=18,n=Math.max(2,Math.ceil((a1-a0)*r/1.2));let d='';
   for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n,k=amp?r+amp*Math.sin(a*8+ph):r;d+=(i?'L':'M')+(24+k*Math.sin(a)).toFixed(2)+' '+(24-k*Math.cos(a)).toFixed(2)}
   return d}
-function ringFrame(t){ringRaf=0;if(!dlJob){ringP=0;return}
+function ringFrame(t){ringRaf=0;if(!dlJob&&!ringEnd){ringP=0;return}
   const G=.32,ph=calm()?0:-t/160;let a0,a1,amp;
-  if(dlJob.p>0){ringP+=(dlJob.p-ringP)*.12;a0=0;a1=ringP*2*Math.PI;amp=1.1*Math.min(1,ringP*10,(1-ringP)*14)}  // a onda acalma no início e no fim
+  let done=false;if(ringEnd){ringP=Math.min(1,ringP+Math.max((1-ringP)*.1,.02));done=ringP>=.999;if(done)ringP=1}  // download acabado: fecha o círculo depressa
+  else if(dlJob.p>0)ringP+=(dlJob.p-ringP)*.12;
+  if(ringEnd||dlJob.p>0){a0=0;a1=ringP*2*Math.PI;amp=1.1*Math.min(1,ringP*10,(1-ringP)*14)}  // a onda acalma no início e no fim
   else{const rot=calm()?0:t/420,len=(.45+.3*Math.sin(t/520))*2*Math.PI;a0=rot;a1=rot+len;amp=1.1}
   const wv=wavePath(a0,a1,Math.max(amp,0),ph),tr=wavePath(a1+G,a0+2*Math.PI-G,0,0);
   $$('[data-a="play"] .ring').forEach(g=>{g.children[0].setAttribute('d',tr);g.children[1].setAttribute('d',wv)});
+  if(done){ringEnd=false;ringP=0;dlUi();return}  // círculo completo: desaparece e o ícone volta ao tamanho normal
   ringRaf=requestAnimationFrame(ringFrame)}
 function dlUi(){$$('[data-a="play"]').forEach(b=>{if(!b.querySelector('.ring'))b.insertAdjacentHTML('beforeend','<svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><path class="tr"/><path class="wv"/></svg>');
-  b.classList.toggle('dl',!!dlJob);b.classList.toggle('spin',!!dlJob&&!(dlJob.p>0));
+  b.classList.toggle('dl',!!dlJob||ringEnd);b.classList.toggle('spin',!!dlJob&&!(dlJob.p>0));
   b.style.setProperty('--dl',dlJob&&dlJob.p>0?Math.round(dlJob.p*100):25);b.title=dlJob?'A carregar'+(dlJob.p>0?' '+Math.round(dlJob.p*100)+'%':'…'):''});
-  if(dlJob&&!ringRaf&&typeof requestAnimationFrame==='function')ringRaf=requestAnimationFrame(ringFrame)}
+  if((dlJob||ringEnd)&&!ringRaf&&typeof requestAnimationFrame==='function')ringRaf=requestAnimationFrame(ringFrame)}
 // o iPhone só deixa tocar a partir de um toque: um som silencioso no toque abre o leitor para quando o download acabar
 let unlocked=false;
 function unlock(){if(unlocked)return;unlocked=true;try{au.src=SIL;const p=au.play();if(p&&p.then)p.then(()=>{if(au.src===SIL)au.pause()},()=>{unlocked=false})}catch{unlocked=false}}

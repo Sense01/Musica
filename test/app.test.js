@@ -483,7 +483,7 @@ test('cada música: um só pedido para a memória, toca daí, a anterior é apag
   assert.equal(cache.put,0);
 });
 
-test('progresso do download à volta do botão de play; pausa a meio não cancela o download',async()=>{
+test('progresso do download à volta do botão de play; o anel fecha sempre o círculo; pausa a meio não cancela o download',async()=>{
   let release;const gate=new Promise(r=>release=r);
   const body={getReader(){let k=0;return{read:async()=>{k++;if(k===1)return{done:false,value:new Uint8Array(4)};if(k===2){await gate;return{done:false,value:new Uint8Array(6)}}return{done:true}}}}};
   const w=boot({store:{drive3:[1,2].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''})),cfg:{key:'KEY',tags:false}},
@@ -496,7 +496,11 @@ test('progresso do download à volta do botão de play; pausa a meio não cancel
   b.click();assert.equal(w.eval('wantPlay'),false);assert.ok(w.eval('dlJob'));  // pausa: o download continua
   assert.equal(b.querySelector('.pp').getAttribute('href'),'#i-play');
   release();await wait(20);
-  assert.ok(!b.classList.contains('dl'));assert.match(w.document.querySelector('#au').src,/^blob:/);
+  assert.ok(b.classList.contains('dl'));                                 // download acabado: o anel ainda fecha o círculo
+  await wait(1200);
+  assert.ok(!b.classList.contains('dl'));assert.equal(w.eval('ringEnd'),false);
+  const d=b.querySelector('.ring .wv').getAttribute('d').split('L'),[x0,y0]=d[0].slice(1).split(' ').map(Number),[x1,y1]=d[d.length-1].split(' ').map(Number);
+  assert.ok(Math.hypot(x1-x0,y1-y0)<.5);                                 // a onda terminou no ponto de partida: círculo completoassert.match(w.document.querySelector('#au').src,/^blob:/);
   assert.equal(w.eval('wantPlay'),false);
 });
 
