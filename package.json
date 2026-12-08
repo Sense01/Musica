@@ -2,6 +2,13 @@
   "name": "drums",
   "private": true,
   "description": "Leitor de música do Google Drive (app web)",
-  "scripts": { "test": "node --test test/*.test.js" },
-  "devDependencies": { "fake-indexeddb": "^6.0.0", "jsdom": "^24.0.0" }
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "startup-images": "node scripts/startup-images.js"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "^6.0.0",
+    "jsdom": "^24.0.0",
+    "playwright-core": "^1.65.2"
+  }
 }

@@ -564,3 +564,48 @@ test('resumo de novidades: numa instalação nova não aparece',async()=>{
   assert.equal(w.document.querySelector('#news'),null);
   assert.equal(+w.localStorage.getItem('seenVer'),w.eval('APPV'));
 });
+
+// ---- Ecrã de arranque
+test('arranque: primeira abertura (ou APPV nova) mostra a versão completa; a seguir, com a mesma APPV, a curta',async()=>{
+  const w=boot();
+  const sp=w.document.querySelector('#splash');
+  assert.ok(sp.classList.contains('full'));assert.equal(+w.localStorage.getItem('spVer'),w.eval('APPV'));
+  const w2=boot({store:{spVer:w.eval('APPV')}});
+  assert.ok(w2.document.querySelector('#splash').classList.contains('short'));
+  const w3=boot({store:{spVer:w.eval('APPV')-1}});                       // depois de uma atualização: completa outra vez
+  assert.ok(w3.document.querySelector('#splash').classList.contains('full'));
+  assert.equal(w.document.querySelector('.sp-tag').textContent,'toca alto');
+  assert.doesNotMatch(HTML.match(/@keyframes spslam\{[^\n]*/)[0],/blur/);  // letras sem filter:blur
+});
+
+test('arranque: sai quando a app está pronta',async()=>{
+  const w=boot({store:{spVer:1}});await wait(120);
+  assert.equal(w.document.querySelector('#splash'),null);
+});
+
+test('arranque: sai sempre, mesmo que a app nunca fique pronta (máximo de 5 s)',async()=>{
+  const w=boot({setup(w){const st=w.setTimeout;w.__max=[];w.setTimeout=(f,ms,...a)=>{if(ms===5000){w.__max.push(f);return 0}return st(f,ms,...a)};
+    Object.defineProperty(w,'splashReady',{configurable:true,get:()=>()=>{},set:()=>{}})}});  // a app nunca avisa que está pronta
+  await wait(120);
+  assert.ok(w.document.querySelector('#splash'));                        // passou o mínimo, mas a app não está pronta
+  assert.equal(w.__max.length,1);
+  w.__max[0]();await wait(60);                                           // 5 s: sai na mesma
+  assert.equal(w.document.querySelector('#splash'),null);
+});
+
+test('arranque: tocar no ecrã salta a animação; o ícone voa para a capa do mini-leitor se estiver visível',async()=>{
+  const w=boot({setup(w){Object.defineProperty(w,'splashReady',{configurable:true,get:()=>()=>{},set:()=>{}})}});
+  const sp=w.document.querySelector('#splash'),ico=sp.querySelector('.sp-ico');
+  const rect=(l,t,s)=>()=>({left:l,top:t,width:s,height:s,right:l+s,bottom:t+s,x:l,y:t});
+  ico.getBoundingClientRect=rect(428,300,168);w.document.querySelector('#mArt').getBoundingClientRect=rect(20,680,42);
+  sp.click();
+  assert.ok(sp.classList.contains('out'));assert.ok(sp.classList.contains('fly'));
+  assert.equal(ico.style.transform,'translate(-471px,317px) scale(0.25)');  // a partir das posições reais
+  await wait(60);assert.equal(w.document.querySelector('#splash'),null);
+});
+
+test('arranque: sem sítio visível para o ícone, só dissolve',async()=>{
+  const w=boot({setup(w){Object.defineProperty(w,'splashReady',{configurable:true,get:()=>()=>{},set:()=>{}})}});
+  const sp=w.document.querySelector('#splash');sp.click();
+  assert.ok(sp.classList.contains('out'));assert.ok(!sp.classList.contains('fly'));
+});

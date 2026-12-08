@@ -4,7 +4,7 @@ Leitor de música para iPhone (e computador) que toca as músicas de uma pasta d
 
 **Abrir:** https://sense01.github.io/Musica/
 
-Versão atual: **48**
+Versão atual: **49**
 
 ---
 
@@ -33,6 +33,12 @@ As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com inter
 ---
 
 ## Funcionalidades
+
+### Arranque
+- **Animação completa** (~2,2 s) só na primeira abertura e depois de cada atualização: a bateria monta-se a tempo, a 120 BPM (bombo no tempo 1, caixa e timbalões nas colcheias seguintes, pratos no tempo 3, baquetas em colcheias), e «Drums» entra letra a letra num rufo, seguido de «toca alto». Ao fim de 1 s aparece «Toca para saltar».
+- **Nas outras aberturas** (~0,8 s): o ícone dá uma batida e entra na app.
+- O ecrã de arranque sai quando a biblioteca está desenhada (no máximo 5 s). No fim, o ícone encolhe e voa para o seu lugar na app (o ícone do menu lateral no computador, a capa do mini-leitor no iPhone); se não estiver visível, o ecrã só se dissolve. Com «reduzir movimento», só dissolve.
+- No iPhone não há clarão: a imagem de arranque do sistema, o fundo do ecrã de arranque e a cor da app instalada são o mesmo escuro (`#0a0a0b`). A barra de estado é translúcida, com uma faixa por trás do relógio.
 
 ### Biblioteca
 - **Ouvir agora:** ouvidas recentemente e adicionadas recentemente; cada secção toca a sua própria lista.
@@ -133,6 +139,7 @@ A **localização** só é usada se ligares o modo carro automático, só com a 
 | `index.html` | a app inteira (HTML, CSS e JavaScript) |
 | `sw.js` | service worker: abrir sem internet e atualizar logo |
 | `manifest.webmanifest` | nome, cores e ícones da app instalada |
+| `startup/` | imagens de arranque do iPhone, geradas por `scripts/startup-images.js` (`npm run startup-images`, usa o WebKit do Playwright: `npx playwright-core install webkit`); tamanhos em `scripts/startup-sizes.json` |
 | `test/` | testes num browser simulado (jsdom) |
 
 ```bash
@@ -141,5 +148,7 @@ npm test
 ```
 
 Ao publicar uma versão nova, sobe o número em `Versão N` e `APPV` (no `index.html`), em `drums-vN` (no `sw.js`) e em «Versão atual» (neste README), e reescreve `NEWS` com as novidades dessa versão — os testes confirmam que os números coincidem.
+
+Se mudares o ícone do ecrã de arranque, volta a gerar as imagens e muda o nome da cache `drums-startup-N` no `sw.js`.
 
 A app é publicada pelo GitHub Pages a partir do ramo `main`.

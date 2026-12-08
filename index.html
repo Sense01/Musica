@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1c1c1e">
+<meta name="theme-color" content="#0a0a0b">
 <title>Drums</title>
 <link rel="icon" href="favicon.ico?v=4" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=4">
@@ -12,7 +12,19 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Drums">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- imagens de arranque do iPhone: geradas por scripts/startup-images.js (npm run startup-images) -->
+<link rel="apple-touch-startup-image" media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="startup/startup-1320x2868.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="startup/startup-1206x2622.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="startup/startup-1260x2736.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="startup/startup-1290x2796.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="startup/startup-1179x2556.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="startup/startup-1284x2778.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="startup/startup-1170x2532.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="startup/startup-1125x2436.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="startup/startup-1242x2688.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="startup/startup-828x1792.png">
+<link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="startup/startup-750x1334.png">
 <style>
 :root{--bg:#fff;--bg2:#f5f5f7;--tx:#1d1d1f;--tx2:#86868b;--ln:#e5e5ea;--ac:#fa233b;--side:#f2f2f4;--glass:rgba(255,255,255,.82)}
 @media(prefers-color-scheme:dark){:root{--bg:#1c1c1e;--bg2:#2c2c2e;--tx:#f5f5f7;--tx2:#98989d;--ln:#3a3a3c;--side:#161618;--glass:rgba(44,44,46,.82)}}
@@ -181,37 +193,57 @@ h1{font-size:28px}
 #sheet .vol{width:100%;max-width:360px;margin-bottom:auto}
 #sheet .vol input{flex:1}
 
-#splash{position:fixed;inset:0;z-index:1000;background:#0a0a0b;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;transition:opacity .7s ease,transform .7s ease,visibility 0s .7s;color:#fff}
-#splash.out{opacity:0;visibility:hidden;transform:scale(1.05)}
-.sp-glow{position:absolute;left:50%;top:42%;width:140vmax;height:140vmax;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(250,35,59,.34),rgba(250,35,59,.08) 45%,transparent 70%);animation:spglow 1.2s ease-out both}
-.sp-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:20px;padding:24px;text-align:center}
-.sp-ico{position:relative;width:168px;height:168px}
-.sp-logo{position:relative;width:100%;height:100%;border-radius:27%;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.09),0 18px 60px rgba(250,35,59,.5);animation:sppop .6s cubic-bezier(.2,1.4,.4,1) both,spbeat .28s 1.25s 4 ease-in-out}
+/* Ecrã de arranque, a tempo: grelha de 120 BPM (--beat = semínima, --e = colcheia, --s = semicolcheia). Afinar só --beat. */
+#splash{--beat:.5s;--e:calc(var(--beat)/2);--s:calc(var(--beat)/4);position:fixed;inset:0;z-index:1000;background:#0a0a0b;color:#fff;overflow:hidden;cursor:pointer;transition:background-color .5s ease,opacity .5s ease}
+#splash.out{pointer-events:none}#splash.out:not(.fly){opacity:0}
+#splash.fly{background-color:rgba(10,10,11,0)}
+.fly .sp-glow,.fly .sp-txt,.fly .sp-ring,.fly .sp-skip{opacity:0;transition:opacity .3s}
+.sp-glow{position:absolute;left:50%;top:50%;width:140vmax;height:140vmax;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(250,35,59,.34),rgba(250,35,59,.08) 45%,transparent 70%);animation:spglow calc(var(--beat)*2) ease-out both}
+/* o ícone fica sempre no centro do ecrã, igual à imagem de arranque do iPhone */
+.sp-in{position:absolute;left:50%;top:50%;width:168px;height:168px;margin:-84px 0 0 -84px}
+.sp-ico{position:relative;width:168px;height:168px;transition:transform .6s cubic-bezier(.3,.7,.2,1),opacity .2s .45s}
+.fly .sp-ico{opacity:0}
+.sp-logo{position:relative;width:100%;height:100%;border-radius:27%;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.09),0 18px 60px rgba(250,35,59,.5)}
 .sp-logo svg{display:block;width:100%;height:100%}
 .sp-logo .p{transform-box:fill-box;transform-origin:center;animation-fill-mode:both}
-.sp-logo .k{animation:dkpop .5s .15s cubic-bezier(.2,1.5,.4,1) both}
-.sp-logo .t1{animation:dkpop .45s .38s cubic-bezier(.2,1.5,.4,1) both}
-.sp-logo .t2{animation:dkpop .45s .46s cubic-bezier(.2,1.5,.4,1) both}
-.sp-logo .sn{animation:dkpop .45s .6s cubic-bezier(.2,1.5,.4,1) both}
-.sp-logo .ft{animation:dkpop .45s .68s cubic-bezier(.2,1.5,.4,1) both}
-.sp-logo .stand{animation:spglow .4s .8s both}
-.sp-logo .cy1{animation:dkcym .6s .85s cubic-bezier(.2,.9,.3,1) both}
-.sp-logo .cy2{animation:dkcym .6s .93s cubic-bezier(.2,.9,.3,1) both}
-.sp-logo .st1{animation:dkin .3s 1s both,dktapa .28s 1.25s 4 ease-in-out}
-.sp-logo .st2{animation:dkin .3s 1.05s both,dktapb .28s 1.25s 4 ease-in-out}
-.sp-ring{position:absolute;inset:0;border-radius:27%;border:2px solid #fa233b;opacity:0;animation:spring 1.3s ease-out}
-.sp-ring.r1{animation-delay:.15s}.sp-ring.r2{animation-delay:.85s}.sp-ring.r3{animation-delay:1.4s}
-.sp-name{display:flex;margin-top:12px;font-size:clamp(54px,15vw,92px);font-weight:800;letter-spacing:-.03em;line-height:1}
-.sp-name span{display:inline-block;animation:spslam .5s cubic-bezier(.2,1.2,.3,1) both}
-.sp-name span:nth-child(1){animation-delay:1.35s}.sp-name span:nth-child(2){animation-delay:1.47s}.sp-name span:nth-child(3){animation-delay:1.59s}.sp-name span:nth-child(4){animation-delay:1.71s}.sp-name span:nth-child(5){animation-delay:1.83s}
-.sp-tag{font-size:clamp(14px,3.6vw,19px);font-weight:600;text-transform:uppercase;letter-spacing:.42em;padding-left:.42em;color:#ff4d63;animation:sptag 1s 2.1s cubic-bezier(.2,.8,.2,1) both}
-.sp-eq{display:flex;align-items:flex-end;gap:5px;height:30px;margin-top:6px;animation:spglow .6s 2.4s both}
-.sp-eq i{display:block;width:4px;height:100%;border-radius:2px;background:#fa233b;transform-origin:bottom;animation:speq .5s ease-in-out infinite alternate}
-.sp-eq i:nth-child(2n){animation-duration:.7s;background:#ff4d63}
-.sp-eq i:nth-child(3n){animation-duration:.6s;animation-delay:-.2s}
-.sp-eq i:nth-child(5n){animation-duration:.85s;animation-delay:-.4s}
+.sp-ring{position:absolute;inset:0;border-radius:27%;border:2px solid #fa233b;opacity:0}
+.sp-txt{position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:30px;display:flex;flex-direction:column;align-items:center;gap:18px;white-space:nowrap;text-align:center}
+.sp-name{display:flex;font-size:clamp(54px,15vw,92px);font-weight:800;letter-spacing:-.03em;line-height:1}
+.sp-name span{display:inline-block}
+.sp-tag{font-size:clamp(14px,3.6vw,19px);font-weight:600;text-transform:uppercase;letter-spacing:.42em;padding-left:.42em;color:#ff4d63}
+.sp-eq{display:flex;align-items:flex-end;gap:5px;height:30px}
+.sp-eq i{display:block;width:4px;height:100%;border-radius:2px;background:#fa233b;transform-origin:bottom;animation:speq var(--e) ease-in-out infinite alternate}
+.sp-eq i:nth-child(2n){animation-duration:var(--beat);background:#ff4d63}
+.sp-eq i:nth-child(3n){animation-delay:calc(var(--s)*-1)}
+.sp-eq i:nth-child(5n){animation-duration:calc(var(--e)*3);animation-delay:calc(var(--e)*-1)}
+.sp-skip{position:absolute;left:0;right:0;bottom:calc(26px + env(safe-area-inset-bottom,0px));text-align:center;font-size:13px;color:rgba(255,255,255,.42);animation:spglow .4s 1s both}
+/* versão curta (aberturas normais): o ícone dá uma batida e entra na app */
+.short .sp-glow,.short .sp-txt,.short .sp-skip,.short .sp-ring.r2,.short .sp-ring.r3{display:none}
+.short .sp-logo{animation:spbeat var(--e) var(--s) ease-in-out}
+.short .sp-ring.r1{animation:spring calc(var(--beat)*1.5) var(--e) ease-out}
+/* versão completa (primeira abertura e depois de cada atualização), ~2,2 s:
+   tempo 1 bombo + anel · colcheias seguintes caixa e timbalões · tempo 3 pratos · baquetas em colcheias · rufo D-r-u-m-s até ao tempo 1 seguinte */
+.full .sp-logo .k{animation:dkpop .45s 0s cubic-bezier(.2,1.5,.4,1) both}
+.full .sp-ring.r1{animation:spring calc(var(--beat)*2.5) 0s ease-out}
+.full .sp-logo .sn{animation:dkpop .4s var(--e) cubic-bezier(.2,1.5,.4,1) both}
+.full .sp-logo .t1{animation:dkpop .4s calc(var(--e)*2) cubic-bezier(.2,1.5,.4,1) both}
+.full .sp-logo .t2,.full .sp-logo .ft{animation:dkpop .4s calc(var(--e)*3) cubic-bezier(.2,1.5,.4,1) both}
+.full .sp-logo .stand{animation:spglow var(--e) calc(var(--e)*3) both}
+.full .sp-logo .cy1,.full .sp-logo .cy2{animation:dkcym .4s calc(var(--beat)*2 - .22s) cubic-bezier(.2,.9,.3,1) both}
+.full .sp-ring.r2{animation:spring calc(var(--beat)*2.5) calc(var(--beat)*2) ease-out}
+.full .sp-logo .st1{animation:dkin var(--s) calc(var(--beat)*2) both,dktapa var(--e) calc(var(--beat)*2 + var(--s)) 4 ease-in-out}
+.full .sp-logo .st2{animation:dkin var(--s) calc(var(--beat)*2) both,dktapb var(--e) calc(var(--beat)*2 + var(--s)) 4 ease-in-out}
+.full .sp-logo{animation:spbeat var(--e) calc(var(--beat)*2 + var(--s)) 4 ease-in-out}
+.full .sp-name span{animation:spslam .25s cubic-bezier(.2,1.2,.3,1) both}
+.full .sp-name span:nth-child(1){animation-delay:calc(var(--beat)*3 - .15s)}
+.full .sp-name span:nth-child(2){animation-delay:calc(var(--beat)*3 + var(--s) - .15s)}
+.full .sp-name span:nth-child(3){animation-delay:calc(var(--beat)*3 + var(--s)*2 - .15s)}
+.full .sp-name span:nth-child(4){animation-delay:calc(var(--beat)*3 + var(--s)*3 - .15s)}
+.full .sp-name span:nth-child(5){animation-delay:calc(var(--beat)*4 - .15s)}
+.full .sp-ring.r3{animation:spring calc(var(--beat)*2.5) calc(var(--beat)*4) ease-out}
+.full .sp-tag{animation:sptag .35s calc(var(--beat)*4 + var(--s)) cubic-bezier(.2,.8,.2,1) both}
+.full .sp-eq{animation:spglow var(--e) calc(var(--beat)*4) both}
 @keyframes spglow{from{opacity:0}to{opacity:1}}
-@keyframes sppop{0%{opacity:0;transform:scale(.4) rotate(-10deg)}60%{opacity:1;transform:scale(1.06) rotate(1deg)}100%{opacity:1;transform:none}}
 @keyframes spbeat{50%{transform:scale(1.06)}}
 @keyframes spring{0%{opacity:.65;transform:scale(1)}100%{opacity:0;transform:scale(2.4)}}
 @keyframes dkpop{0%{opacity:0;transform:scale(.2)}65%{opacity:1;transform:scale(1.15)}100%{opacity:1;transform:scale(1)}}
@@ -219,29 +251,53 @@ h1{font-size:28px}
 @keyframes dkin{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
 @keyframes dktapa{50%{transform:rotate(-16deg)}}
 @keyframes dktapb{50%{transform:rotate(16deg)}}
-@keyframes spslam{0%{opacity:0;transform:scale(2) translateY(-10px);filter:blur(10px)}60%{opacity:1;transform:scale(.93);filter:none}100%{opacity:1;transform:none;filter:none}}
+@keyframes spslam{0%{opacity:0;transform:scale(2) translateY(-10px)}60%{opacity:1;transform:scale(.93)}100%{opacity:1;transform:none}}
 @keyframes sptag{from{opacity:0;letter-spacing:1em}to{opacity:1;letter-spacing:.42em}}
 @keyframes speq{from{transform:scaleY(.18)}to{transform:scaleY(1)}}
-@media (prefers-reduced-motion:reduce){#splash *{animation:none!important}#splash{transition:opacity .3s}}
+@media (prefers-reduced-motion:reduce){#splash *{animation:none!important;transition:none!important}#splash{transition:opacity .3s}}
+/* barra de estado translúcida do iPhone: faixa escura por trás do relógio (o texto da barra é sempre branco) */
+body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#0a0a0b;z-index:45;pointer-events:none}
+@media(prefers-color-scheme:dark){body::before{background:var(--bg)}}
 </style>
 </head>
 <body>
-<div id="splash" aria-hidden="true">
+<div id="splash" class="short" aria-hidden="true">
   <div class="sp-glow"></div>
   <div class="sp-in">
     <div class="sp-ico"><span class="sp-ring r1"></span><span class="sp-ring r2"></span><span class="sp-ring r3"></span>
       <div class="sp-logo"><svg viewBox="0 0 512 512"><defs><radialGradient id="spb" gradientUnits="userSpaceOnUse" cx="256" cy="300" r="360"><stop offset="0" stop-color="#3b0f17"/><stop offset="1" stop-color="#0b0b0c"/></radialGradient><linearGradient id="spr" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="512" y2="512"><stop offset="0" stop-color="#ff5468"/><stop offset="1" stop-color="#d8122b"/></linearGradient></defs><rect width="512" height="512" fill="url(#spb)"/><g transform="translate(256 256) scale(.9) translate(-256 -256)"><g class="p stand" stroke="#bebec4" stroke-linecap="round"><line x1="112" y1="130" x2="112" y2="332" stroke-width="7"/><line x1="400" y1="130" x2="400" y2="332" stroke-width="7"/><line x1="200" y1="226" x2="200" y2="252" stroke-width="8"/><line x1="312" y1="226" x2="312" y2="252" stroke-width="8"/></g><g class="p cy1"><ellipse cx="88" cy="118" rx="62" ry="12" fill="#f5f5f7" transform="rotate(-14 88 118)"/><ellipse cx="88" cy="118" rx="10" ry="5" fill="url(#spr)" transform="rotate(-14 88 118)"/></g><g class="p cy2"><ellipse cx="424" cy="118" rx="66" ry="12" fill="#f5f5f7" transform="rotate(14 424 118)"/><ellipse cx="424" cy="118" rx="10" ry="5" fill="url(#spr)" transform="rotate(14 424 118)"/></g><g class="p st1"><line x1="216" y1="38" x2="296" y2="118" stroke="#f5f5f7" stroke-width="11" stroke-linecap="round"/><circle cx="296" cy="118" r="10" fill="url(#spr)"/></g><g class="p st2"><line x1="296" y1="38" x2="216" y2="118" stroke="#f5f5f7" stroke-width="11" stroke-linecap="round"/><circle cx="216" cy="118" r="10" fill="url(#spr)"/></g><g class="p t1"><circle cx="200" cy="184" r="42" fill="url(#spr)"/><circle cx="200" cy="184" r="32" fill="#f5f5f7"/><circle cx="200" cy="184" r="6" fill="url(#spr)"/></g><g class="p t2"><circle cx="312" cy="184" r="42" fill="url(#spr)"/><circle cx="312" cy="184" r="32" fill="#f5f5f7"/><circle cx="312" cy="184" r="6" fill="url(#spr)"/></g><g class="p sn"><circle cx="96" cy="372" r="46" fill="url(#spr)"/><circle cx="96" cy="372" r="35" fill="#f5f5f7"/><circle cx="96" cy="372" r="6" fill="url(#spr)"/></g><g class="p ft"><circle cx="416" cy="372" r="46" fill="url(#spr)"/><circle cx="416" cy="372" r="35" fill="#f5f5f7"/><circle cx="416" cy="372" r="6" fill="url(#spr)"/></g><g class="p k"><circle cx="256" cy="350" r="116" fill="url(#spr)"/><circle cx="256" cy="350" r="96" fill="#f5f5f7"/><path d="M208 296H250A54 54 0 0 1 250 404H208Z" fill="url(#spr)"/><path d="M232 320H250A30 30 0 0 1 250 380H232Z" fill="#f5f5f7"/></g></g></svg></div></div>
-    <div class="sp-name" role="presentation"><span>D</span><span>r</span><span>u</span><span>m</span><span>s</span></div>
-    <div class="sp-tag">be loud</div>
-    <div class="sp-eq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="sp-txt"><div class="sp-name" role="presentation"><span>D</span><span>r</span><span>u</span><span>m</span><span>s</span></div>
+      <div class="sp-tag">toca alto</div>
+      <div class="sp-eq"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
   </div>
+  <div class="sp-skip">Toca para saltar</div>
 </div>
 <script>
+// versão da app (o resumo das novidades e o ecrã de arranque usam-na)
+const APPV=49;
+// Ecrã de arranque: completo na primeira abertura e depois de cada atualização; curto (~0,8 s) nas outras.
+// Sai quando a app estiver pronta (splashReady), com um mínimo por versão e um máximo de segurança de 5 s.
 (function(){var sp=document.getElementById('splash');if(!sp)return;
   var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function end(){if(!sp.isConnected||sp.classList.contains('out'))return;sp.classList.add('out');setTimeout(function(){sp.remove()},800)}
-  sp.addEventListener('click',end);
-  setTimeout(end,reduce?900:4200);
+  var v=0;try{v=+localStorage.getItem('spVer')||0}catch(e){}
+  var full=v!==APPV;if(full)try{localStorage.setItem('spVer',String(APPV))}catch(e){}
+  sp.className=full?'full':'short';
+  var ready=false,minDone=false,done=false,tMin,tMax;
+  // onde o ícone vai pousar: o ícone do cabeçalho; se não estiver visível, a capa do mini-leitor
+  function target(){var sel=['#side .logo svg','#mArt'];for(var k=0;k<sel.length;k++){var e=document.querySelector(sel[k]);if(!e)continue;
+    var r=e.getBoundingClientRect(),cs=getComputedStyle(e);
+    if(r.width>4&&r.height>4&&r.bottom>0&&r.right>0&&r.top<innerHeight&&r.left<innerWidth&&cs.visibility!=='hidden'&&cs.display!=='none')return r}return null}
+  function end(){if(done)return;done=true;clearTimeout(tMin);clearTimeout(tMax);
+    var t=reduce?null:target(),ico=sp.querySelector('.sp-ico');
+    if(t&&ico){var i=ico.getBoundingClientRect(),sc=Math.min(t.width,t.height)/i.width;
+      ico.style.transform='translate('+((t.left+t.width/2)-(i.left+i.width/2))+'px,'+((t.top+t.height/2)-(i.top+i.height/2))+'px) scale('+sc+')';
+      sp.classList.add('fly')}
+    sp.classList.add('out');setTimeout(function(){sp.remove()},700)}
+  function go(){if(ready&&minDone)end()}
+  window.splashReady=function(){ready=true;go()};
+  sp.addEventListener('click',end);  // tocar salta a animação
+  tMin=setTimeout(function(){minDone=true;go()},reduce?300:full?2250:800);
+  tMax=setTimeout(end,5000);
 })();
 </script>
 <svg width="0" height="0" style="position:absolute"><defs>
@@ -366,11 +422,11 @@ let driveCool=0;const driveOk=()=>Date.now()>driveCool;
 let dlJob=null;const SIL='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
 // músicas guardadas no aparelho (até 100): tocam sem pedir nada ao Drive
 // Resumo da última atualização: aparece uma vez depois de atualizar, só com as novidades desta versão (mesmo que se salte várias)
-const APPV=48,NEWS=['Novo: depois de cada atualização aparece este resumo. Desliza-o para a esquerda para o fechar.',
-  'Cada música é descarregada num só pedido e toca a partir da memória: menos pedidos ao Drive e menos bloqueios do Google. Nada fica guardado no aparelho.',
-  'Animação de download ondulada à volta do botão de play, que fecha sempre o círculo.'];
+const NEWS=['Arranque mais rápido: a animação completa só aparece na primeira vez e depois de cada atualização. Nas outras vezes, o ícone dá uma batida e entra na app.',
+  'A animação está a tempo, a 120 BPM, e no fim o ícone voa para o seu lugar na app. Toca no ecrã para a saltar.',
+  'No iPhone já não há clarão branco ao abrir: o fundo escuro é o mesmo do início ao fim.'];
 function showNews(){const seen=st.get('seenVer',0);if(seen>=APPV||$('#news'))return;
-  const sp=$('#splash');if(sp&&!sp.classList.contains('out')){setTimeout(showNews,400);return}  // espera que o ecrã de arranque saia
+  if($('#splash')){setTimeout(showNews,300);return}  // espera que o ecrã de arranque saia
   if(!seen&&!localStorage.getItem('cfg')){st.set('seenVer',APPV);return}  // instalação nova: não há novidades a mostrar
   const el=document.createElement('div');el.id='news';el.setAttribute('role','dialog');el.setAttribute('aria-label','Novidades da versão '+APPV);
   el.innerHTML='<b>Novidades da versão '+APPV+'</b><ul>'+NEWS.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul><small class="nh"><span class="na">‹‹</span>Desliza para a esquerda para fechar</small>';
@@ -552,7 +608,7 @@ function render(){
     <button class="btn alt" id="rc" style="justify-self:start">Voltar a procurar capas em falta</button><small id="cvs"></small>
     <label style="margin-top:14px">Registo de falhas de reprodução</label><small id="plog" style="white-space:pre-wrap">${esc(plogs.join('\n'))||'Sem falhas registadas.'}</small>
     ${manual.length?'<button class="btn alt" id="cl">Remover músicas avulsas</button>':''}
-    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 48 · resumo das novidades</small></div>`;
+    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 49 · arranque mais rápido</small></div>`;
     updCovStat();
     $('#carAuto').onchange=e=>{cfg.carAuto=e.target.checked;st.set('cfg',cfg);if(cfg.carAuto){startCarWatch();toast('Modo carro automático ligado')}else{stopCarWatch();toast('Modo carro automático desligado')}};
     $('#cv').onchange=e=>{cfg.covers=e.target.checked;st.set('cfg',cfg);if(cfg.covers)loadCovers()};
@@ -1221,7 +1277,7 @@ $('#carL').onclick=()=>carShuffle(songs,'A biblioteca está vazia.');
   car.addEventListener('touchend',e=>{if(cx==null)return;const dx=e.changedTouches[0].clientX-cx,dy=e.changedTouches[0].clientY-cy;cx=null;
     if(Math.abs(dx)>60&&Math.abs(dy)<90){swiped=true;nav(dx<0?1:-1);toast(dx<0?'Seguinte ›':'‹ Anterior')}});
   car.addEventListener('click',e=>{if(e.target.closest('button,a'))return;if(swiped){swiped=false;return}toggle()})}
-build();songs.forEach(adoptKey);render();ui();restore();setTimeout(showNews,700);loadTags();loadCovers();startCarWatch();
+build();songs.forEach(adoptKey);render();ui();restore();if(window.splashReady)splashReady();setTimeout(showNews,700);loadTags();loadCovers();startCarWatch();  // biblioteca desenhada: o ecrã de arranque pode sair
 if(cfg.key&&cfg.folder)sync(drive.length>0);
 spReturn();
 setInterval(()=>{if(document.visibilityState==='visible')sync(true)},60000);
