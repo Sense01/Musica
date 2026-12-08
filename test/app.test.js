@@ -246,26 +246,42 @@ test('letras: só aceita a letra da mesma música, artista e duração',async()=
   assert.match(w.document.querySelector('#ly').textContent,/Não encontrei/);  // as erradas nunca aparecem
 });
 
-test('letras: acertar o desvio com os botões e tocando sem largar numa linha',async()=>{
-  const ly=Array.from({length:10},(_,i)=>`[00:${String(i*5).padStart(2,'0')}.00]L${i}`).join('\n');
+test('letras: acertar tempos linha a linha (as seguintes acompanham) e escrever um tempo exato',async()=>{
+  const ly=Array.from({length:6},(_,i)=>`[00:${String(i*5).padStart(2,'0')}.00]L${i}`).join('\n');
   const w=boot({store:{drive3:LIB},fetch:async u=>/lrclib/.test(u)?{ok:true,status:200,json:async()=>[{id:5,artistName:'Ana Moura',trackName:'Desfado',duration:200,syncedLyrics:ly}]}:Promise.reject(new TypeError('x'))});
   w.Element.prototype.scrollIntoView=()=>{};Object.defineProperty(w.HTMLMediaElement.prototype,'duration',{get:()=>200,configurable:true});
   let ct=12;Object.defineProperty(w.HTMLMediaElement.prototype,'currentTime',{get:()=>ct,set:v=>{ct=v},configurable:true});
   w.eval("cur=songs.find(s=>s.title==='Desfado');cur.du=200;go('lyrics')");await wait(300);
-  const on=()=>w.document.querySelector('#ly .ln.on').textContent;
+  const $=q=>w.document.querySelector(q),on=()=>$('#ly .ln.on').textContent.replace(/^[\d:,–]+/,''),ts=()=>JSON.parse(w.eval('JSON.stringify(lyLines.map(l=>l.t))'));
   assert.equal(on(),'L2');
-  w.document.querySelector('[data-lo=".5"]').click();w.document.querySelector('[data-lo=".5"]').click();w.document.querySelector('[data-lo=".5"]').click();
-  w.document.querySelector('[data-lo=".5"]').click();w.document.querySelector('[data-lo=".5"]').click();  // +2,5 s: a letra entra mais tarde
-  assert.equal(w.document.querySelector('#lyOv').textContent,'+2,5 s');assert.equal(on(),'L1');
-  assert.deepEqual(JSON.parse(w.localStorage.getItem('lyOff')),{[w.eval('cur.id')]:2.5});
-  w.document.querySelector('#ly .ln[data-t="25"]').click();assert.equal(ct,27.5);  // tocar numa linha salta para lá, com o desvio
-  // tocar sem largar: «esta linha é agora»
-  ct=31;const ln=w.document.querySelector('#ly .ln[data-t="20"]');
-  ln.dispatchEvent(new w.MouseEvent('pointerdown',{bubbles:true}));await wait(80);
-  ln.dispatchEvent(new w.MouseEvent('pointerup',{bubbles:true}));ln.click();
-  assert.equal(ct,31);  // não saltou
-  assert.equal(w.document.querySelector('#lyOv').textContent,'+11,0 s');assert.equal(on(),'L4');
-  w.document.querySelector('#lyOv').click();assert.equal(w.document.querySelector('#lyOv').textContent,'0,0 s');  // repor
+  $('#lyEdB').click();assert.ok($('#ly .lyh'));
+  // a L1 começa afinal aos 8 s: L1 passa a 8 e as seguintes andam +3 s
+  ct=8;$('#ly .ln[data-k="1"]').click();
+  assert.deepEqual(ts(),[0,8,13,18,23,28]);
+  // a L3 começa aos 20 s: só a L3 e as seguintes mudam, a L1 (já acertada) fica
+  ct=20;$('#ly .ln[data-k="3"]').click();
+  assert.deepEqual(ts(),[0,8,13,20,25,30]);
+  assert.equal(ct,20);  // em modo de acerto, tocar não salta
+  // tempo exato escrito à mão
+  $('#ly [data-lt="5"]').click();const inp=$('#ly .lti');inp.value='0:31,5';inp.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter'}));
+  assert.equal(ts()[5],31.5);assert.equal($('#ly [data-lt="5"]').textContent,'0:31,5');
+  $('#lyOk').click();ct=21;w.eval('lyIdx=-1;lyTick()');assert.equal(on(),'L3');
+  // fica guardado: ao voltar a abrir, usa os tempos acertados
+  w.eval("lyCache={};go('lib');go('lyrics')");await wait(100);
+  assert.deepEqual(ts(),[0,8,13,20,25,31.5]);assert.match($('#ly').textContent,/acertados por ti/);
+  $('#lyEdB').click();$('#lyRe').click();await wait(300);
+  assert.deepEqual(ts(),[0,5,10,15,20,25]);  // repor original
+});
+
+test('letras: uma letra sem tempos pode ganhar tempos a tocar em cada linha',async()=>{
+  const w=boot({store:{drive3:LIB},fetch:async u=>/lrclib/.test(u)?{ok:true,status:200,json:async()=>[{id:6,artistName:'Ana Moura',trackName:'Desfado',duration:200,plainLyrics:'A\nB\nC'}]}:Promise.reject(new TypeError('x'))});
+  w.Element.prototype.scrollIntoView=()=>{};Object.defineProperty(w.HTMLMediaElement.prototype,'duration',{get:()=>200,configurable:true});
+  let ct=4;Object.defineProperty(w.HTMLMediaElement.prototype,'currentTime',{get:()=>ct,set:v=>{ct=v},configurable:true});
+  w.eval("cur=songs.find(s=>s.title==='Desfado');cur.du=200;go('lyrics')");await wait(300);
+  w.document.querySelector('#lyEdB').click();
+  w.document.querySelector('#ly .ln[data-k="0"]').click();ct=9.04;w.document.querySelector('#ly .ln[data-k="1"]').click();
+  assert.deepEqual(JSON.parse(w.eval('JSON.stringify(lyLines.map(l=>l.t))')),[4,9,null]);
+  assert.equal(w.document.querySelector('#ly .ln.on').dataset.k,'1');
 });
 
 test('letras: sem artista conhecido, só com a mesma duração',async()=>{
