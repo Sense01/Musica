@@ -90,14 +90,20 @@ h2{font-size:20px;font-weight:700;margin:26px 0 12px}
 #rep,#rep2{position:relative}
 [data-a=play]{position:relative}
 /* resumo da última atualização: sai deslizando para a esquerda.
-   Brilho nas bordas (vermelhos da app e branco a rodar devagar) e uma poça de luz vermelha por baixo de «Desliza para fechar». */
+   Enquanto está aberto, o contorno do ecrã brilha (vermelhos da app e branco a rodar devagar, como a borda iluminada de um telemóvel)
+   e há uma poça de luz vermelha por baixo de «Desliza para fechar». */
 @property --ng{syntax:'<angle>';inherits:true;initial-value:0deg}
-#news{--ng:0deg;--pull:0;--g:conic-gradient(from var(--ng),#fa233b,#ff5468 14%,#fff 24%,#d8122b 40%,#ff4d63 58%,#fff 70%,#d8122b 84%,#fa233b);position:fixed;left:12px;right:12px;top:calc(14px + env(safe-area-inset-top,0px));max-width:420px;margin:0 auto;z-index:990;color:var(--tx);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;transform:translateY(-150%);transition:transform .55s cubic-bezier(.34,1.4,.64,1),opacity .3s;animation:nspin 8s linear infinite}
+#newsfx{--ng:0deg;--pull:0;--r:0px;--g:conic-gradient(from var(--ng),#fa233b,#ff5468 12%,#fff 22%,#d8122b 36%,#ff4d63 52%,#fff 64%,#d8122b 80%,#fa233b);position:fixed;inset:0;z-index:989;pointer-events:none;opacity:0;transition:opacity .9s ease;animation:nspin 9s linear infinite}
+@media (pointer:coarse){#newsfx{--r:48px}}  /* cantos arredondados do ecrã do iPhone */
+#newsfx.on{opacity:1}#newsfx.off{opacity:0;transition:opacity .35s}
+#newsfx i{position:absolute;inset:0;border-radius:var(--r);background:var(--g);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+#newsfx .nr{padding:2.5px;opacity:.95}
+#newsfx .nb{inset:0;filter:blur(22px);animation:nbreathe 3.2s ease-in-out infinite alternate}
+#newsfx .nb i{padding:calc(16px + var(--pull)*14px);opacity:calc(.8 + var(--pull)*.2)}
+#newsfx .nb,#newsfx .nb i{position:absolute}
+#news{--pull:0;position:fixed;left:12px;right:12px;top:calc(18px + env(safe-area-inset-top,0px));max-width:420px;margin:0 auto;z-index:990;color:var(--tx);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;transform:translateY(-150%);transition:transform .55s cubic-bezier(.34,1.4,.64,1),opacity .3s}
 #news.on{transform:none}
-#news .ng{position:absolute;inset:-4px;border-radius:26px;background:var(--g);filter:blur(16px);opacity:0;transition:opacity 1.2s .35s;animation:nbreathe 3.2s ease-in-out infinite alternate;pointer-events:none}
-#news.on .ng{opacity:.75}
 #news .nc{position:relative;overflow:hidden;background:var(--bg2);border-radius:22px;padding:16px 18px 14px;box-shadow:0 14px 44px rgba(0,0,0,.32)}
-#news .nc::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:var(--g);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:.9;pointer-events:none}
 #news .np{position:absolute;left:50%;bottom:-38px;width:88%;height:96px;transform:translateX(-50%) scale(calc(1 + var(--pull)*.25));border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--ac) 75%,#fff) 0%,color-mix(in srgb,var(--ac) 45%,transparent) 45%,transparent 100%);filter:blur(10px);opacity:calc(.55 + var(--pull)*.45);animation:npool 2.6s ease-in-out infinite alternate;pointer-events:none}
 #news .nc>*{position:relative}#news .nc>.np{position:absolute}
 #news b{font-size:17px}#news ul{margin:8px 0 14px;padding-left:20px;font-size:14px;line-height:1.45}#news li+li{margin-top:4px}
@@ -105,9 +111,9 @@ h2{font-size:20px;font-weight:700;margin:26px 0 12px}
 #news .na{display:inline-block;color:var(--ac);font-weight:700;letter-spacing:-2px;animation:nudge 1.4s ease-in-out infinite}
 @keyframes nudge{0%,100%{transform:none}50%{transform:translateX(-7px)}}
 @keyframes nspin{to{--ng:360deg}}
-@keyframes nbreathe{from{filter:blur(14px)}to{filter:blur(22px)}}
+@keyframes nbreathe{from{filter:blur(16px)}to{filter:blur(28px)}}
 @keyframes npool{from{opacity:calc(.45 + var(--pull)*.55)}to{opacity:calc(.8 + var(--pull)*.2)}}
-@media (prefers-reduced-motion:reduce){#news,#news .na,#news .ng,#news .np{animation:none}}
+@media (prefers-reduced-motion:reduce){#newsfx,#newsfx .nb,#news .na,#news .np{animation:none}}
 /* indicador de download ondulado (Material 3 Expressive): onda na parte descarregada, folga, pista lisa; o ícone encolhe com efeito de mola */
 [data-a=play]>svg:not(.ring){transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
 [data-a=play].dl>svg:not(.ring){transform:scale(.6)}
@@ -302,7 +308,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area
 </div>
 <script>
 // versão da app (o resumo das novidades e o ecrã de arranque usam-na)
-const APPV=58;
+const APPV=59;
 // Ecrã de arranque: completo na primeira abertura e depois de cada atualização; curto (~0,8 s) nas outras.
 // Sai quando a app estiver pronta (splashReady), com um mínimo por versão e um máximo de segurança de 5 s.
 (function(){var sp=document.getElementById('splash');if(!sp)return;
@@ -461,19 +467,21 @@ let driveCool=0;const driveOk=()=>Date.now()>driveCool;
 let dlJob=null;const SIL='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
 // músicas guardadas no aparelho (até 100): tocam sem pedir nada ao Drive
 // Resumo da última atualização: aparece uma vez depois de atualizar, só com as novidades desta versão (mesmo que se salte várias)
-const NEWS=['O cartão de novidades tem um brilho nas bordas, com os vermelhos da app, e uma luz por baixo de «Desliza para fechar» que acende quando o puxas.'];
+const NEWS=['Enquanto vês as novidades, o contorno do ecrã brilha com os vermelhos da app, a rodar devagar.','Por baixo de «Desliza para fechar» há uma luz que acende quando puxas o cartão.'];
 function showNews(){const seen=st.get('seenVer',0);if(seen>=APPV||$('#news'))return;
   if($('#splash')){setTimeout(showNews,300);return}  // espera que o ecrã de arranque saia
   if(!seen&&!localStorage.getItem('cfg')){st.set('seenVer',APPV);return}  // instalação nova: não há novidades a mostrar
   const el=document.createElement('div');el.id='news';el.setAttribute('role','dialog');el.setAttribute('aria-label','Novidades da versão '+APPV);
-  el.innerHTML='<i class="ng" aria-hidden="true"></i><div class="nc"><i class="np" aria-hidden="true"></i><b>Novidades da versão '+APPV+'</b><ul>'+NEWS.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul><small class="nh"><span class="na">‹‹</span>Desliza para a esquerda para fechar</small></div>';
-  document.body.appendChild(el);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')));
+  el.innerHTML='<div class="nc"><i class="np" aria-hidden="true"></i><b>Novidades da versão '+APPV+'</b><ul>'+NEWS.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul><small class="nh"><span class="na">‹‹</span>Desliza para a esquerda para fechar</small></div>';
+  const fx=document.createElement('div');fx.id='newsfx';fx.setAttribute('aria-hidden','true');fx.innerHTML='<i class="nr"></i><div class="nb"><i></i></div>';  // brilho no contorno do ecrã
+  document.body.append(fx,el);requestAnimationFrame(()=>requestAnimationFrame(()=>{el.classList.add('on');fx.classList.add('on')}));
+  const pull=v=>{el.style.setProperty('--pull',v);fx.style.setProperty('--pull',v)};
   let x0=null,dx=0;
   const key=e=>{if(e.key==='Escape')close()};
-  const close=()=>{st.set('seenVer',APPV);removeEventListener('keydown',key);el.style.transition='transform .3s cubic-bezier(.3,0,.8,.15),opacity .3s';el.style.transform='translateX(-120vw)';el.style.opacity='0';setTimeout(()=>el.remove(),320)};
+  const close=()=>{st.set('seenVer',APPV);removeEventListener('keydown',key);el.style.transition='transform .3s cubic-bezier(.3,0,.8,.15),opacity .3s';el.style.transform='translateX(-120vw)';el.style.opacity='0';fx.classList.add('off');setTimeout(()=>{el.remove();fx.remove()},360)};
   el.addEventListener('pointerdown',e=>{x0=e.clientX;dx=0;try{el.setPointerCapture(e.pointerId)}catch{}el.style.transition='none'});
-  el.addEventListener('pointermove',e=>{if(x0===null)return;const d=e.clientX-x0;dx=d<0?d:d*.2;el.style.transform='translateX('+dx+'px)';el.style.opacity=String(1-Math.min(.3,Math.max(0,-dx)/700));el.style.setProperty('--pull',String(Math.min(1,Math.max(0,-dx)/120)))});  // a luz por baixo acende ao puxar  // para a direita resiste
-  const up=()=>{if(x0===null)return;x0=null;if(dx<-Math.min(90,el.offsetWidth*.25||90))close();else{el.style.transition='';el.style.transform='';el.style.opacity='';el.style.setProperty('--pull','0')}};
+  el.addEventListener('pointermove',e=>{if(x0===null)return;const d=e.clientX-x0;dx=d<0?d:d*.2;el.style.transform='translateX('+dx+'px)';el.style.opacity=String(1-Math.min(.3,Math.max(0,-dx)/700));pull(String(Math.min(1,Math.max(0,-dx)/120)))});  // a luz por baixo acende ao puxar  // para a direita resiste
+  const up=()=>{if(x0===null)return;x0=null;if(dx<-Math.min(90,el.offsetWidth*.25||90))close();else{el.style.transition='';el.style.transform='';el.style.opacity='';pull('0')}};
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);addEventListener('keydown',key)}
 // a v42 guardava até 100 músicas no aparelho: a v45 já não guarda nenhuma e apaga essa cópia
 try{localStorage.removeItem('acIds');if(typeof caches!=='undefined')caches.delete('drums-audio').catch(()=>{})}catch{}
@@ -651,7 +659,7 @@ function render(){
     <button class="btn alt" id="rc" style="justify-self:start">Voltar a procurar capas em falta</button><small id="cvs"></small>
     <label style="margin-top:14px">Registo de falhas de reprodução</label><small id="plog" style="white-space:pre-wrap">${esc(plogs.join('\n'))||'Sem falhas registadas.'}</small>
     ${manual.length?'<button class="btn alt" id="cl">Remover músicas avulsas</button>':''}
-    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 58 · novidades com brilho</small></div>`;
+    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 59 · contorno do ecrã a brilhar</small></div>`;
     updCovStat();
     $('#carAuto').onchange=e=>{cfg.carAuto=e.target.checked;st.set('cfg',cfg);if(cfg.carAuto){startCarWatch();toast('Modo carro automático ligado')}else{stopCarWatch();toast('Modo carro automático desligado')}};
     $('#cv').onchange=e=>{cfg.covers=e.target.checked;st.set('cfg',cfg);if(cfg.covers)loadCovers()};
