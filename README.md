@@ -4,7 +4,7 @@ Leitor de música para iPhone (e computador) que toca as músicas de uma pasta d
 
 **Abrir:** https://sense01.github.io/Musica/
 
-Versão atual: **57**
+Versão atual: **58**
 
 ---
 
@@ -82,7 +82,7 @@ As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com inter
 - Nos últimos 30 s de uma música, a seguinte é descarregada para a memória, para não parar entre músicas com o ecrã bloqueado.
 - Pausa durante o download: o download continua e a música fica pronta, sem tocar.
 - Ao abrir a app, a última música aparece mas só é descarregada quando carregares em ▶.
-- **Resumo de novidades:** depois de uma atualização, aparece uma vez um cartão com as novidades da versão atual (mesmo que tenhas saltado várias versões, só mostra as da última). Fecha-se deslizando-o para a esquerda (ou com Esc no computador). Numa instalação nova não aparece.
+- **Resumo de novidades:** depois de uma atualização, aparece uma vez um cartão com as novidades da versão atual (mesmo que tenhas saltado várias versões, só mostra as da última). O cartão tem um brilho animado nas bordas (vermelhos da app e branco) e uma poça de luz vermelha por baixo de «Desliza para fechar», que acende enquanto o puxas. Fecha-se deslizando-o para a esquerda (ou com Esc no computador). Sem animação se o aparelho pedir movimento reduzido. Numa instalação nova não aparece.
 
 ### Capas
 - Primeiro as capas guardadas dentro dos ficheiros; se não houver, procura no **Deezer**, depois no **iTunes**, depois no **MusicBrainz**.
