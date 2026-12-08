@@ -41,6 +41,7 @@ test('o service worker não está vazio e usa a versão da app',()=>{
   assert.match(sw,/addEventListener\('fetch'/);
   const v=HTML.match(/Versão (\d+)/)[1];
   assert.match(sw,new RegExp(`drums-v${v}'`));
+  assert.match(fs.readFileSync(path.join(ROOT,'README.md'),'utf8'),new RegExp(`Versão atual: \\*\\*${v}\\*\\*`));  // o README mostra a mesma versão
   assert.match(sw,/cache:'no-cache'/);  // vai sempre ver se há versão nova
 });
 

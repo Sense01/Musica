@@ -4,7 +4,7 @@ Leitor de música para iPhone (e computador) que toca as músicas de uma pasta d
 
 **Abrir:** https://sense01.github.io/Musica/
 
-Versão atual: **38**
+Versão atual: **48**
 
 ---
 
@@ -140,6 +140,6 @@ npm install
 npm test
 ```
 
-Ao publicar uma versão nova, sobe o número em `Versão N` (no `index.html`) e em `drums-vN` (no `sw.js`) — um dos testes confirma que coincidem.
+Ao publicar uma versão nova, sobe o número em `Versão N` e `APPV` (no `index.html`), em `drums-vN` (no `sw.js`) e em «Versão atual» (neste README), e reescreve `NEWS` com as novidades dessa versão — os testes confirmam que os números coincidem.
 
 A app é publicada pelo GitHub Pages a partir do ramo `main`.
