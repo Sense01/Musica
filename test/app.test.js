@@ -533,3 +533,33 @@ test('quem tinha a leitura de etiquetas ligada fica com ela desligada na v44',()
   const w=boot({store:{cfg:{key:'KEY',folder:'F',tags:true}}});
   assert.equal(w.eval('cfg.tags'),false);
 });
+
+test('resumo de novidades: a versão do resumo é a da app e tem texto',()=>{
+  const w=boot();
+  assert.equal(w.eval('APPV'),+HTML.match(/Versão (\d+)/)[1]);
+  assert.ok(w.eval('NEWS.length')>0);
+});
+
+const swipe=(w,el,dx)=>{const ev=(t,x)=>el.dispatchEvent(new w.MouseEvent(t,{clientX:x,bubbles:true}));ev('pointerdown',300);ev('pointermove',300+dx);ev('pointerup',300+dx)};
+
+test('resumo de novidades: vindo da v37 mostra só as desta versão; deslizar para a esquerda fecha e não volta',async()=>{
+  const w=boot({store:{cfg:{key:'KEY'},seenVer:37}});await wait(60);
+  const n=w.document.querySelectorAll('#news');assert.equal(n.length,1);
+  assert.match(n[0].textContent,new RegExp('Novidades da versão '+w.eval('APPV')));
+  assert.doesNotMatch(n[0].textContent,/versão 3[0-9]/);
+  assert.match(n[0].textContent,/Desliza para a esquerda para fechar/);
+  swipe(w,n[0],-30);assert.ok(w.document.querySelector('#news'));        // pouco: volta ao sítio
+  swipe(w,n[0],60);assert.ok(w.document.querySelector('#news'));         // para a direita não fecha
+  assert.equal(w.localStorage.getItem('seenVer'),'37');
+  swipe(w,n[0],-150);await wait(400);
+  assert.equal(w.document.querySelector('#news'),null);
+  assert.equal(+w.localStorage.getItem('seenVer'),w.eval('APPV'));
+  const w2=boot({store:{cfg:{key:'KEY'},seenVer:w.eval('APPV')}});await wait(60);
+  assert.equal(w2.document.querySelector('#news'),null);                 // já visto: não volta a aparecer
+});
+
+test('resumo de novidades: numa instalação nova não aparece',async()=>{
+  const w=boot();await wait(60);
+  assert.equal(w.document.querySelector('#news'),null);
+  assert.equal(+w.localStorage.getItem('seenVer'),w.eval('APPV'));
+});
