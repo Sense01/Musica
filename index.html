@@ -106,6 +106,7 @@ h2{font-size:20px;font-weight:700;margin:26px 0 12px}
 .av.apin{animation:apin .45s cubic-bezier(.2,0,0,1)}@keyframes apin{from{opacity:.25;transform:scale(.94)}}
 @media (prefers-reduced-motion:reduce){.av.apin{animation:none}}
 #ly{max-width:640px;margin:0 auto;padding-bottom:30vh}
+.lyf{margin-top:28px;display:grid;gap:10px;justify-items:start;color:var(--tx2)}.lyf .btn{margin:0}
 .ln{font-size:clamp(22px,4vw,30px);font-weight:700;line-height:1.35;margin:14px 0;color:var(--tx2);opacity:.5;transition:opacity .25s,color .25s,transform .25s;cursor:pointer;transform-origin:left}
 .ln.on{color:var(--tx);opacity:1;transform:scale(1.03)}
 .chips{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
@@ -277,7 +278,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area
 </div>
 <script>
 // versão da app (o resumo das novidades e o ecrã de arranque usam-na)
-const APPV=51;
+const APPV=52;
 // Ecrã de arranque: completo na primeira abertura e depois de cada atualização; curto (~0,8 s) nas outras.
 // Sai quando a app estiver pronta (splashReady), com um mínimo por versão e um máximo de segurança de 5 s.
 (function(){var sp=document.getElementById('splash');if(!sp)return;
@@ -436,7 +437,7 @@ let driveCool=0;const driveOk=()=>Date.now()>driveCool;
 let dlJob=null;const SIL='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
 // músicas guardadas no aparelho (até 100): tocam sem pedir nada ao Drive
 // Resumo da última atualização: aparece uma vez depois de atualizar, só com as novidades desta versão (mesmo que se salte várias)
-const NEWS=['No ecrã bloqueado e no Centro de Controlo, os botões passam a ser música anterior e seguinte (em vez de ±10 s).','As fotos dos artistas aparecem uma só vez, com um fade, em vez de mostrarem primeiro a capa de uma música e depois trocarem.'];
+const NEWS=['As letras online só aparecem se forem mesmo da música que está a tocar: mesmo título, mesmo artista e mesma duração.','Se a letra for de outra versão (ao vivo, edição de rádio…), aparece sem tempos em vez de ficar dessincronizada.','Letra errada? No fim da letra há um botão para procurar outra; a errada não volta a aparecer.'];
 function showNews(){const seen=st.get('seenVer',0);if(seen>=APPV||$('#news'))return;
   if($('#splash')){setTimeout(showNews,300);return}  // espera que o ecrã de arranque saia
   if(!seen&&!localStorage.getItem('cfg')){st.set('seenVer',APPV);return}  // instalação nova: não há novidades a mostrar
@@ -626,7 +627,7 @@ function render(){
     <button class="btn alt" id="rc" style="justify-self:start">Voltar a procurar capas em falta</button><small id="cvs"></small>
     <label style="margin-top:14px">Registo de falhas de reprodução</label><small id="plog" style="white-space:pre-wrap">${esc(plogs.join('\n'))||'Sem falhas registadas.'}</small>
     ${manual.length?'<button class="btn alt" id="cl">Remover músicas avulsas</button>':''}
-    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 51 · ⏮ ⏭ no ecrã bloqueado</small></div>`;
+    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 52 · letras que condizem com a música</small></div>`;
     updCovStat();
     $('#carAuto').onchange=e=>{cfg.carAuto=e.target.checked;st.set('cfg',cfg);if(cfg.carAuto){startCarWatch();toast('Modo carro automático ligado')}else{stopCarWatch();toast('Modo carro automático desligado')}};
     $('#cv').onchange=e=>{cfg.covers=e.target.checked;st.set('cfg',cfg);if(cfg.covers)loadCovers()};
@@ -987,28 +988,54 @@ function parseLrc(t){const out=[];let timed=false;
     if(m.length){timed=true;m.forEach(a=>out.push({t:+a[1]*60+ +a[2]+(a[3]?+('0.'+a[3]):0),s:tx}))}
     else if(!/^\[[a-z]+:/i.test(raw)&&raw.trim())out.push({t:null,s:raw.trim()})}
   return timed?out.filter(l=>l.t!=null).sort((p,q)=>p.t-q.t):out}
+// Letras do lrclib, só quando condizem com a música: mesmo título, mesmo artista e, para ter tempos, a mesma duração (±3 s).
+// Uma letra com tempos de outra versão (ao vivo, edição de rádio…) mostra-se sem tempos, para não ficar dessincronizada.
+const lyBad=new Set(st.get('lyBad',[]));  // letras que o utilizador marcou como erradas
+const songDur=x=>x.du||(x===cur&&isFinite(au.duration)&&au.duration>0?Math.round(au.duration):0);
+const noTimes=t=>parseLrc(t).map(l=>l.s).join('\n');
+function lyScore(x,r,du){
+  if(!r||r.instrumental||lyBad.has(r.id)||!(r.syncedLyrics||r.plainLyrics))return -1;
+  const tt=v=>norm(clean(v)).replace(/\b(remaster(ed)?|radio edit|single version|album version|versao|version|mono|stereo|19\d\d|20\d\d)\b/g,' ').replace(/\s+/g,' ').trim();
+  const ar=mainArtist(x),tn=tt(x.title),rt=tt(r.trackName);
+  if(!tn||!rt||(rt!==tn&&1-lev(tn,rt)/Math.max(tn.length,rt.length)<.8))return -1;  // mais apertado que nas capas: «Regardless» não é «Regardless Remix»
+  if(ar&&!sameArtist(x,norm(r.artistName||'')))return -1;
+  const dd=du&&r.duration?Math.abs(r.duration-du):null;
+  if(!ar&&!(dd!=null&&dd<=3))return -1;  // sem artista conhecido, só se a duração for a mesma
+  return (dd==null?2:dd<=3?4:dd<=10?1:0)+(r.syncedLyrics?1:0)+(rt===tn?1:0)}
 async function lrclib(x){
-  const q=o=>Object.entries(o).filter(e=>e[1]).map(e=>e[0]+'='+encodeURIComponent(e[1])).join('&'),pick=r=>r&&(r.syncedLyrics||r.plainLyrics)||null,
-    ar=mainArtist(x);
-  try{
-    if(ar){const r=await fetch('https://lrclib.net/api/get?'+q({artist_name:ar,track_name:x.title,album_name:x.album,duration:x.du}));if(r.ok){const t=pick(await r.json());if(t)return t}}
-    const r=await fetch('https://lrclib.net/api/search?'+q({track_name:x.title,artist_name:ar}));
-    if(r.ok){const a=await r.json();if(Array.isArray(a)&&a.length)return pick(a.find(z=>z.syncedLyrics)||a[0])}
-  }catch(e){}
-  return null}
+  const q=o=>Object.entries(o).filter(e=>e[1]).map(e=>e[0]+'='+encodeURIComponent(e[1])).join('&'),
+    ar=mainArtist(x),ti=clean(x.title),du=songDur(x);
+  let best=null,bs=-1,any=false;
+  const consider=a=>{any=true;for(const r of a){const sc=lyScore(x,r,du);if(sc>bs){bs=sc;best=r}}};
+  const ask=async u=>{try{const r=await fetch('https://lrclib.net/api/'+u);if(r.ok){const j=await r.json();consider(Array.isArray(j)?j:[j])}else if(r.status===404)any=true}catch(e){}};
+  if(ar&&du)await ask('get?'+q({artist_name:ar,track_name:ti,duration:du}));
+  if(bs<6)await ask('search?'+q({track_name:ti,artist_name:ar}));
+  if(!best)await ask('search?'+q({q:(ar+' '+ti).trim()}));
+  if(!best)return any?'':null;
+  const timed=best.syncedLyrics&&(!du||!best.duration||Math.abs(best.duration-du)<=3);
+  return {t:timed?best.syncedLyrics:(best.plainLyrics||noTimes(best.syncedLyrics)),id:best.id,
+    note:!timed&&best.syncedLyrics?'Sem tempos: a letra encontrada é de uma versão com outra duração.':''}}
+// à espera da duração (a música ainda está a descarregar), no máximo 20 s
+async function waitDur(x){for(let i=0;i<67&&!songDur(x)&&x===cur;i++)await new Promise(r=>setTimeout(r,300))}
 async function getLyrics(x){
   const id=lrc[norm(x.fn||x.title)];
-  if(id&&cfg.key){try{const r=await fetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media&key='+encodeURIComponent(cfg.key));if(r.ok)return await r.text()}catch(e){}}
-  if(cfg.online!==false){const t=await lrclib(x);if(t)return t}
-  if(cfg.key&&cfg.tags===true&&!manual.some(y=>y.id===x.id)){try{const r=await readTag(x);if(r&&r.ly)return r.ly}catch(e){}}
+  if(id&&cfg.key){try{const r=await fetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media&key='+encodeURIComponent(cfg.key));if(r.ok)return{t:await r.text()}}catch(e){}}
+  if(cfg.online!==false){await waitDur(x);const o=await lrclib(x);if(o)return o}
+  if(cfg.key&&cfg.tags===true&&!manual.some(y=>y.id===x.id)){try{const r=await readTag(x);if(r&&r.ly)return{t:r.ly}}catch(e){}}
   return null}
 async function loadLyrics(){const x=cur,ly=$('#ly');if(!ly)return;lyLines=[];lyIdx=-1;
   if(!x){ly.innerHTML='<div class="empty">Escolhe uma música.</div>';return}
-  let t=lyCache[x.id];
-  if(t==null){ly.innerHTML='<div class="empty">A procurar a letra…</div>';t=await getLyrics(x);if(t)lyCache[x.id]=t}
+  let o=lyCache[x.id];
+  if(o==null){ly.innerHTML='<div class="empty">A procurar a letra…</div>';o=await getLyrics(x);if(o)lyCache[x.id]=o}
   if(x!==cur||view!=='lyrics'||!$('#ly'))return;
-  if(!t){$('#ly').innerHTML='<div class="empty">Não encontrei a letra de «'+esc(x.title)+'».<br>Podes pôr na pasta do Drive um ficheiro <b>'+esc(x.fn||x.title)+'.lrc</b> com o mesmo nome do áudio.</div>';return}
-  lyLines=parseLrc(t);$('#ly').innerHTML=lyLines.length?lyLines.map(l=>'<p class="ln" data-t="'+(l.t==null?'':l.t)+'">'+(esc(l.s)||'&nbsp;')+'</p>').join(''):'<div class="empty">A letra está vazia.</div>';lyTick()}
+  const again=o&&o.id!=null?'<button class="btn alt" id="lyBad">Letra errada? Procurar outra</button>':'';
+  if(!o){$('#ly').innerHTML='<div class="empty">'+(lyRetry.has(x.id)?'Não encontrei outra letra para «'+esc(x.title)+'».':'Não encontrei a letra de «'+esc(x.title)+'».')+'<br>Podes pôr na pasta do Drive um ficheiro <b>'+esc(x.fn||x.title)+'.lrc</b> com o mesmo nome do áudio.</div>';return}
+  lyLines=parseLrc(o.t);
+  $('#ly').innerHTML=(lyLines.length?lyLines.map(l=>'<p class="ln" data-t="'+(l.t==null?'':l.t)+'">'+(esc(l.s)||'&nbsp;')+'</p>').join(''):'<div class="empty">A letra está vazia.</div>')
+    +(o.note||again?'<div class="lyf">'+(o.note?'<small>'+esc(o.note)+'</small>':'')+again+'</div>':'');
+  const b=$('#lyBad');if(b)b.onclick=()=>{if(o.id!=null){lyBad.add(o.id);st.set('lyBad',[...lyBad].slice(-300))}lyRetry.add(x.id);delete lyCache[x.id];loadLyrics()};
+  lyTick()}
+const lyRetry=new Set();
 function lyTick(){if(view!=='lyrics'||!lyLines.length||lyLines[0].t==null)return;
   const t=au.currentTime+.25;let i=-1;for(let k=0;k<lyLines.length;k++){if(lyLines[k].t<=t)i=k;else break}
   if(i===lyIdx)return;lyIdx=i;$$('#ly .ln').forEach((p,k)=>p.classList.toggle('on',k===i));const e=$('#ly .ln.on');if(e)e.scrollIntoView({block:'center',behavior:'smooth'})}

@@ -4,7 +4,7 @@ Leitor de música para iPhone (e computador) que toca as músicas de uma pasta d
 
 **Abrir:** https://sense01.github.io/Musica/
 
-Versão atual: **51**
+Versão atual: **52**
 
 ---
 
@@ -67,6 +67,9 @@ As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com inter
 - Aleatório, repetir (uma música / tudo), temporizador de sono (15–60 min ou no fim da música), velocidade (0,75×–2×), AirPlay.
 - **Ecrã bloqueado, Centro de Controlo, CarPlay e botões do volante:** título, artista, capa e os botões ⏮ ⏯ ⏭ (música anterior, tocar/pausa, seguinte) e a barra para avançar (através do Media Session do iPhone).
 - **Letras** sincronizadas: ficheiro `.lrc` no Drive, depois lrclib.net, depois as etiquetas do ficheiro. Tocar numa linha salta para esse momento.
+  - Do lrclib só aceita a letra com o mesmo título (sem «(Official Audio)», «(Ao Vivo)», hashtags…) e o mesmo artista. Os tempos só se usam se a duração coincidir (±3 s); se for de outra versão, a letra aparece sem tempos. Sem artista no nome do ficheiro, só aceita com a mesma duração.
+  - Se a música ainda está a descarregar, espera pela duração (até 20 s) antes de procurar.
+  - No fim da letra, «Letra errada? Procurar outra» passa à seguinte que condiz; as letras marcadas como erradas ficam guardadas e não voltam a aparecer.
 - **Transferir** a música para o aparelho.
 - Atalhos de teclado no computador: Espaço (tocar/pausa), ← → (10 s), Enter, Esc.
 - Se uma música falhar, a app tenta outra vez (retomando no mesmo segundo), passa à seguinte e regista a causa em **Definições → Registo de falhas de reprodução**.

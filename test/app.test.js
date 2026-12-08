@@ -220,6 +220,39 @@ test('ecrã bloqueado: botões de música anterior e seguinte, sem ±10 s',async
   hs.previoustrack();assert.equal(w.eval('qi'),qi);
 });
 
+test('letras: só aceita a letra da mesma música, artista e duração',async()=>{
+  const urls=[];
+  const R=(id,artistName,trackName,duration,synced)=>({id,artistName,trackName,duration,syncedLyrics:synced?'[00:01.00]'+trackName+' '+id:null,plainLyrics:trackName+' '+id});
+  const w=boot({store:{drive3:LIB},fetch:async u=>{urls.push(u);
+    if(/\/api\/get/.test(u))return{ok:false,status:404,json:async()=>({})};
+    if(/\/api\/search/.test(u))return{ok:true,status:200,json:async()=>[
+      R(1,'Outro Artista','Regardless',200,true),     // artista errado
+      R(2,'RAYE','Regardless Remix Party',200,true),  // título errado
+      R(3,'RAYE','Regardless',260,true),              // outra versão: duração diferente
+      R(4,'Raye & Rudimental','Regardless',201,true)]}; // a certa
+    return Promise.reject(new TypeError('x'))}});
+  w.eval("cur=songs.find(s=>/Regardless/.test(s.title));cur.du=200;go('lyrics')");
+  await wait(300);
+  assert.ok(urls.some(u=>/track_name=Regardless&/.test(u)));  // sem «(Official Audio)»
+  assert.match(w.document.querySelector('#ly').textContent,/Regardless 4/);
+  assert.ok(w.document.querySelector('#ly .ln[data-t="1"]'));  // com tempos
+  // «letra errada»: passa à seguinte que condiz, sem tempos porque a duração é outra
+  w.document.querySelector('#lyBad').click();await wait(300);
+  assert.match(w.document.querySelector('#ly').textContent,/Regardless 3/);
+  assert.ok(!w.document.querySelector('#ly .ln[data-t="1"]'));
+  assert.match(w.document.querySelector('#ly').textContent,/outra duração/);
+  assert.deepEqual(JSON.parse(w.localStorage.getItem('lyBad')),[4]);
+  w.document.querySelector('#lyBad').click();await wait(300);
+  assert.match(w.document.querySelector('#ly').textContent,/Não encontrei/);  // as erradas nunca aparecem
+});
+
+test('letras: sem artista conhecido, só com a mesma duração',async()=>{
+  const lib=[{id:'id000000000000099',fn:'Só o título',d:''}];
+  const w=boot({store:{drive3:lib},fetch:async u=>/search/.test(u)?{ok:true,status:200,json:async()=>[{id:9,artistName:'Qualquer',trackName:'Só o título',duration:300,plainLyrics:'outra'}]}:{ok:false,status:404,json:async()=>({})}});
+  w.eval("cur=songs[0];cur.du=180;go('lyrics')");await wait(300);
+  assert.match(w.document.querySelector('#ly').textContent,/Não encontrei/);
+});
+
 test('definições: o botão copia o prompt de downloads exatamente',async()=>{
   const w=boot();let copied=null;
   Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async t=>{copied=t}},configurable:true});
