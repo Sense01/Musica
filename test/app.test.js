@@ -255,20 +255,20 @@ test('letras: acertar tempos linha a linha (as seguintes acompanham) e escrever 
   const $=q=>w.document.querySelector(q),on=()=>$('#ly .ln.on').textContent.replace(/^[\d:,–]+/,''),ts=()=>JSON.parse(w.eval('JSON.stringify(lyLines.map(l=>l.t))'));
   assert.equal(on(),'L2');
   $('#lyEdB').click();assert.ok($('#ly .lyh'));
-  // a L1 começa afinal aos 8 s: L1 passa a 8 e as seguintes andam +3 s
+  // a L1 começa afinal aos 8 s: a letra toda anda +3 s (introdução a mais)
   ct=8;$('#ly .ln[data-k="1"]').click();
-  assert.deepEqual(ts(),[0,8,13,18,23,28]);
-  // a L3 começa aos 20 s: só a L3 e as seguintes mudam, a L1 (já acertada) fica
+  assert.deepEqual(ts(),[3,8,13,18,23,28]);
+  // a L3 começa aos 20 s: a letra é mais rápida que a música (×1,2); entre a L1 e a L3 e depois esticam
   ct=20;$('#ly .ln[data-k="3"]').click();
-  assert.deepEqual(ts(),[0,8,13,20,25,30]);
+  assert.deepEqual(ts(),[3,8,14,20,26,32]);
   assert.equal(ct,20);  // em modo de acerto, tocar não salta
   // tempo exato escrito à mão
   $('#ly [data-lt="5"]').click();const inp=$('#ly .lti');inp.value='0:31,5';inp.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter'}));
-  assert.equal(ts()[5],31.5);assert.equal($('#ly [data-lt="5"]').textContent,'0:31,5');
+  assert.deepEqual(ts(),[3,8,14,20,25.8,31.5]);assert.equal($('#ly [data-lt="5"]').textContent,'0:31,5');
   $('#lyOk').click();ct=21;w.eval('lyIdx=-1;lyTick()');assert.equal(on(),'L3');
   // fica guardado: ao voltar a abrir, usa os tempos acertados
   w.eval("lyCache={};go('lib');go('lyrics')");await wait(100);
-  assert.deepEqual(ts(),[0,8,13,20,25,31.5]);assert.match($('#ly').textContent,/acertados por ti/);
+  assert.deepEqual(ts(),[3,8,14,20,25.8,31.5]);assert.match($('#ly').textContent,/acertados por ti/);
   $('#lyEdB').click();$('#lyRe').click();await wait(300);
   assert.deepEqual(ts(),[0,5,10,15,20,25]);  // repor original
 });
@@ -282,6 +282,19 @@ test('letras: uma letra sem tempos pode ganhar tempos a tocar em cada linha',asy
   w.document.querySelector('#ly .ln[data-k="0"]').click();ct=9.04;w.document.querySelector('#ly .ln[data-k="1"]').click();
   assert.deepEqual(JSON.parse(w.eval('JSON.stringify(lyLines.map(l=>l.t))')),[4,9,null]);
   assert.equal(w.document.querySelector('#ly .ln.on').dataset.k,'1');
+});
+
+test('letras: rejeita versões aceleradas/lentas e não arrisca tempos sem saber a duração',async()=>{
+  const ly='[00:01.00]a\n[00:02.00]b';
+  const res=[{id:1,artistName:'Ana Moura',trackName:'Desfado (Sped Up)',duration:150,syncedLyrics:ly},{id:2,artistName:'Ana Moura',trackName:'Desfado',duration:200,syncedLyrics:ly}];
+  const w=boot({store:{drive3:LIB},fetch:async u=>/search/.test(u)?{ok:true,status:200,json:async()=>res}:{ok:false,status:404,json:async()=>({})}});
+  w.Element.prototype.scrollIntoView=()=>{};
+  w.eval("cur=songs.find(s=>s.title==='Desfado');cur.du=0");
+  assert.equal(w.eval('lyScore(cur,'+JSON.stringify(res[0])+',150)'),-1);  // «Sped Up» nunca, mesmo com a duração igual
+  const o=await w.eval("lrclib(songs.find(s=>s.title==='Desfado'))");  // a duração ainda não chegou
+  assert.equal(o.id,2);assert.ok(o.noDur);
+  assert.doesNotMatch(o.t,/\[00:/);  // sem tempos
+  assert.match(o.note,/ainda não sei a duração/);
 });
 
 test('letras: sem artista conhecido, só com a mesma duração',async()=>{

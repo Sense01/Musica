@@ -286,7 +286,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area
 </div>
 <script>
 // versão da app (o resumo das novidades e o ecrã de arranque usam-na)
-const APPV=54;
+const APPV=55;
 // Ecrã de arranque: completo na primeira abertura e depois de cada atualização; curto (~0,8 s) nas outras.
 // Sai quando a app estiver pronta (splashReady), com um mínimo por versão e um máximo de segurança de 5 s.
 (function(){var sp=document.getElementById('splash');if(!sp)return;
@@ -445,7 +445,7 @@ let driveCool=0;const driveOk=()=>Date.now()>driveCool;
 let dlJob=null;const SIL='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
 // músicas guardadas no aparelho (até 100): tocam sem pedir nada ao Drive
 // Resumo da última atualização: aparece uma vez depois de atualizar, só com as novidades desta versão (mesmo que se salte várias)
-const NEWS=['Nova ferramenta «⏱ Acertar tempos» na letra: com a música a tocar, toca em cada linha quando ela começa e fica com esse segundo.','As linhas seguintes acompanham o acerto, e podes escrever um tempo exato tocando no tempo de uma linha.','Também serve para dar tempos a letras que não os tinham. Os tempos ficam guardados para cada música.'];
+const NEWS=['A letra já não usa os tempos de versões aceleradas («sped up»), lentas, ao vivo ou remisturas, que a faziam correr à frente do cantor.','Enquanto a app não sabe a duração da música, a letra aparece sem tempos e ganha-os sozinha quando a duração chega.','Em «⏱ Acertar tempos», uma segunda linha acertada mais à frente corrige também a velocidade da letra.'];
 function showNews(){const seen=st.get('seenVer',0);if(seen>=APPV||$('#news'))return;
   if($('#splash')){setTimeout(showNews,300);return}  // espera que o ecrã de arranque saia
   if(!seen&&!localStorage.getItem('cfg')){st.set('seenVer',APPV);return}  // instalação nova: não há novidades a mostrar
@@ -635,7 +635,7 @@ function render(){
     <button class="btn alt" id="rc" style="justify-self:start">Voltar a procurar capas em falta</button><small id="cvs"></small>
     <label style="margin-top:14px">Registo de falhas de reprodução</label><small id="plog" style="white-space:pre-wrap">${esc(plogs.join('\n'))||'Sem falhas registadas.'}</small>
     ${manual.length?'<button class="btn alt" id="cl">Remover músicas avulsas</button>':''}
-    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 54 · acertar tempos linha a linha</small></div>`;
+    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 55 · letra ao ritmo do cantor</small></div>`;
     updCovStat();
     $('#carAuto').onchange=e=>{cfg.carAuto=e.target.checked;st.set('cfg',cfg);if(cfg.carAuto){startCarWatch();toast('Modo carro automático ligado')}else{stopCarWatch();toast('Modo carro automático desligado')}};
     $('#cv').onchange=e=>{cfg.covers=e.target.checked;st.set('cfg',cfg);if(cfg.covers)loadCovers()};
@@ -1007,6 +1007,9 @@ function lyScore(x,r,du){
   const ar=mainArtist(x),tn=tt(x.title),rt=tt(r.trackName);
   if(!tn||!rt||(rt!==tn&&1-lev(tn,rt)/Math.max(tn.length,rt.length)<.8))return -1;  // mais apertado que nas capas: «Regardless» não é «Regardless Remix»
   if(ar&&!sameArtist(x,norm(r.artistName||'')))return -1;
+  // versões aceleradas, lentas, ao vivo…: o mesmo título entre parênteses, mas outros tempos
+  const vw=v=>(String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').match(/\b(sped up|speed up|spedup|slowed|reverb|nightcore|8d|remix|live|ao vivo|acoustic|acustico|karaoke|instrumental)\b/g)||[]).join(' ');
+  if(vw(r.trackName)&&!vw(x.fn||x.title).includes(vw(r.trackName)))return -1;
   const dd=du&&r.duration?Math.abs(r.duration-du):null;
   if(!ar&&!(dd!=null&&dd<=3))return -1;  // sem artista conhecido, só se a duração for a mesma
   return (dd==null?2:dd<=3?4:dd<=10?1:0)+(r.syncedLyrics?1:0)+(rt===tn?1:0)}
@@ -1020,11 +1023,11 @@ async function lrclib(x){
   if(bs<6)await ask('search?'+q({track_name:ti,artist_name:ar}));
   if(!best)await ask('search?'+q({q:(ar+' '+ti).trim()}));
   if(!best)return any?'':null;
-  const timed=best.syncedLyrics&&(!du||!best.duration||Math.abs(best.duration-du)<=3);
+  const timed=best.syncedLyrics&&!!du&&!!best.duration&&Math.abs(best.duration-du)<=3;  // sem saber a duração da música não arrisca tempos
   return {t:timed?best.syncedLyrics:(best.plainLyrics||noTimes(best.syncedLyrics)),id:best.id,
-    note:!timed&&best.syncedLyrics?'Sem tempos: a letra encontrada é de uma versão com outra duração.':''}}
+    note:!timed&&best.syncedLyrics?(du?'Sem tempos: a letra encontrada é de uma versão com outra duração.':'Sem tempos: ainda não sei a duração desta música.'):'',noDur:!du}}
 // à espera da duração (a música ainda está a descarregar), no máximo 20 s
-async function waitDur(x){for(let i=0;i<67&&!songDur(x)&&x===cur;i++)await new Promise(r=>setTimeout(r,300))}
+async function waitDur(x){for(let i=0;i<300&&!songDur(x)&&x===cur;i++)await new Promise(r=>setTimeout(r,300))}  // até 90 s: o download pode demorar
 // tempos acertados pelo utilizador, por música: [{t,s}] (t em segundos, ou null)
 let lyEdit=st.get('lyEdit',{}),lyEd=false,lyMan=new Set(),lyRaf=0;
 try{localStorage.removeItem('lyOff')}catch{}  // a v53 tinha um desvio por música: substituído pelos tempos por linha
@@ -1048,7 +1051,7 @@ function lyDraw(o){const x=cur;o=o||lyCache[x.id]||{};
   const again=o.id!=null&&!o.mine?'<button class="btn alt" id="lyBad">Letra errada? Procurar outra</button>':'';
   const note=o.mine?'Tempos acertados por ti.':o.note||'';
   $('#ly').classList.toggle('ed',lyEd);
-  $('#ly').innerHTML=(lyEd?'<div class="lyh">Põe a música a tocar e <b>toca em cada linha quando ela começa</b>. As linhas seguintes acompanham. Para escrever um tempo exato, toca no tempo à esquerda.</div>':'')
+  $('#ly').innerHTML=(lyEd?'<div class="lyh">Põe a música a tocar e <b>toca numa linha quando ela começa</b>. A primeira acerta o atraso; uma segunda, mais à frente, acerta a velocidade. Para escrever um tempo exato, toca no tempo à esquerda.</div>':'')
     +(lyLines.length?lyLines.map((l,k)=>'<p class="ln'+(lyMan.has(k)?' man':'')+'" data-k="'+k+'" data-t="'+(l.t==null?'':l.t)+'">'+(lyEd?'<span class="lt" data-lt="'+k+'">'+fmtT(l.t)+'</span>':'')+(esc(l.s)||'&nbsp;')+'</p>').join(''):'<div class="empty">A letra está vazia.</div>')
     +(!lyEd&&(note||again)?'<div class="lyf">'+(note?'<small>'+esc(note)+'</small>':'')+again+'</div>':'')
     +(lyLines.length?'<div class="lyo">'+(lyEd?(o.mine?'<button id="lyRe">Repor original</button>':'')+'<button id="lyOk" class="pri">Concluir</button>':'<button id="lyEdB">⏱ Acertar tempos</button>')+'</div>':'');
@@ -1058,9 +1061,18 @@ function lyDraw(o){const x=cur;o=o||lyCache[x.id]||{};
   on('lyRe',()=>{delete lyEdit[x.id];st.set('lyEdit',lyEdit);delete lyCache[x.id];lyEd=false;loadLyrics();toast('Tempos originais repostos')});
   on('lyBad',()=>{lyBad.add(o.id);st.set('lyBad',[...lyBad].slice(-300));lyRetry.add(x.id);delete lyCache[x.id];loadLyrics()});
   lyTick();lyGo()}
-// dá à linha k o tempo t; as seguintes, até à próxima já acertada, andam o mesmo (corrige o atraso de uma vez)
+// dá à linha k o tempo t. A 1.ª linha acertada desloca a letra toda (introdução a mais);
+// a 2.ª acerta também a velocidade: os tempos entre as duas, e depois delas, esticam ou encolhem na mesma proporção
+// (letras de outra versão, mais rápida ou mais lenta, deixam de fugir do cantor)
 function lyStamp(k,t){const L=lyLines,old=L[k].t;t=Math.max(0,Math.round(t*10)/10);
-  if(old!=null){const d=t-old;for(let j=k+1;j<L.length&&!lyMan.has(j);j++)if(L[j].t!=null)L[j].t=Math.max(0,Math.round((L[j].t+d)*10)/10)}
+  if(old!=null){const man=[...lyMan].filter(j=>j!==k&&L[j].t!=null),p=Math.max(-1,...man.filter(j=>j<k)),n=Math.min(1e9,...man.filter(j=>j>k));
+    const P=p>=0?L[p].t:null,ok=f=>isFinite(f)&&f>.5&&f<2,mv=(j,v)=>{if(L[j].t!=null)L[j].t=Math.max(0,v(L[j].t))};
+    const f=p>=0&&old>P&&ok((t-P)/(old-P))?(t-P)/(old-P):1;
+    if(p<0)for(let j=0;j<k;j++)mv(j,v=>v+t-old);                     // antes da 1.ª acertada: deslocam
+    else for(let j=p+1;j<k;j++)mv(j,v=>P+(v-P)*f);                    // entre as duas: proporção
+    if(n<1e9){const N=L[n].t,g=N>old&&N>t?(N-t)/(N-old):1;for(let j=k+1;j<n;j++)mv(j,v=>t+(v-old)*g)}
+    else for(let j=k+1;j<L.length;j++)mv(j,v=>t+(v-old)*f);          // depois: mesma velocidade
+    L.forEach(l=>{if(l.t!=null)l.t=Math.round(l.t*10)/10})}
   L[k].t=t;lyMan.add(k);
   lyEdit[cur.id]=L.map(l=>({t:l.t,s:l.s}));st.set('lyEdit',lyEdit);lyCache[cur.id]={lines:lyEdit[cur.id],mine:true};
   $$('#ly .ln').forEach((p,j)=>{p.dataset.t=L[j].t==null?'':L[j].t;p.classList.toggle('man',lyMan.has(j));const e=p.querySelector('.lt');if(e)e.textContent=fmtT(L[j].t)});
@@ -1270,6 +1282,7 @@ function tick(){const d=au.duration,t=au.currentTime,p=d?t/d:0;lyTick();
   $('#cur').textContent=$('#tCur').textContent=fmt(t);$('#dur').textContent=fmt(d);$('#tDur').textContent=d?'-'+fmt(d-t):'-0:00';
   if('mediaSession'in navigator&&d&&navigator.mediaSession.setPositionState)try{navigator.mediaSession.setPositionState({duration:d,position:Math.min(t,d),playbackRate:au.playbackRate||1})}catch{}}
 au.ontimeupdate=tick;au.onloadedmetadata=tick;
+au.addEventListener('loadedmetadata',()=>{const o=cur&&lyCache[cur.id];if(o&&o.noDur){delete lyCache[cur.id];if(view==='lyrics')setTimeout(loadLyrics,0)}});  // agora já se sabe a duração: procura a letra com tempos
 au.addEventListener('loadedmetadata',()=>{if(cur&&isFinite(au.duration)){const d=Math.round(au.duration);if(!cur.du||Math.abs(cur.du-d)>1){cur.du=d;if(meta[cur.id]!==undefined&&!tagging.has(cur.id)){meta[cur.id].du=d;saveMeta()}$$('.row.cur .dur').forEach(e=>e.textContent=fmt(d))}}});
 function skip(dt){if(au.duration)au.currentTime=Math.max(0,Math.min(au.duration,au.currentTime+dt))}
 ['#seek','#tSeek'].forEach(i=>{const k=$(i);

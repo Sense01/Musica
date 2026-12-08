@@ -4,7 +4,7 @@ Leitor de música para iPhone (e computador) que toca as músicas de uma pasta d
 
 **Abrir:** https://sense01.github.io/Musica/
 
-Versão atual: **54**
+Versão atual: **55**
 
 ---
 
@@ -67,9 +67,10 @@ As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com inter
 - Aleatório, repetir (uma música / tudo), temporizador de sono (15–60 min ou no fim da música), velocidade (0,75×–2×), AirPlay.
 - **Ecrã bloqueado, Centro de Controlo, CarPlay e botões do volante:** título, artista, capa e os botões ⏮ ⏯ ⏭ (música anterior, tocar/pausa, seguinte) e a barra para avançar (através do Media Session do iPhone).
 - **Letras** sincronizadas: ficheiro `.lrc` no Drive, depois lrclib.net, depois as etiquetas do ficheiro. Tocar numa linha salta para esse momento.
+  - Rejeita versões com outros tempos: «sped up», «slowed», «nightcore», «remix», «ao vivo», «acústico», «karaoke»… (salvo se o próprio ficheiro também o for). Sem saber ainda a duração da música, não usa tempos; quando a duração chega, volta a procurar.
   - Do lrclib só aceita a letra com o mesmo título (sem «(Official Audio)», «(Ao Vivo)», hashtags…) e o mesmo artista. Os tempos só se usam se a duração coincidir (±3 s); se for de outra versão, a letra aparece sem tempos. Sem artista no nome do ficheiro, só aceita com a mesma duração.
   - Se a música ainda está a descarregar, espera pela duração (até 20 s) antes de procurar.
-  - **⏱ Acertar tempos** (botão em baixo, na letra): com a música a tocar, tocar numa linha dá-lhe o segundo atual. As linhas seguintes andam o mesmo, até à próxima já acertada, por isso basta acertar a primeira linha para corrigir uma introdução a mais e, se for preciso, mais uma ou outra para acertar o resto. Tocar no tempo à esquerda deixa escrever um tempo exato (ex.: `1:23,4`). Também dá para criar tempos numa letra que não os tinha. Os tempos ficam guardados por música; «Repor original» volta aos do lrclib.
+  - **⏱ Acertar tempos** (botão em baixo, na letra): com a música a tocar, tocar numa linha dá-lhe o segundo atual. A primeira linha acertada desloca a letra toda (corrige uma introdução a mais); uma segunda, mais à frente, acerta também a velocidade: os tempos entre as duas e depois delas esticam ou encolhem na mesma proporção (letra de uma versão mais rápida ou mais lenta). Tocar no tempo à esquerda deixa escrever um tempo exato (ex.: `1:23,4`). Também dá para criar tempos numa letra que não os tinha. Os tempos ficam guardados por música; «Repor original» volta aos do lrclib.
   - Com a letra aberta, a linha atual segue a música a cada fotograma (o `timeupdate` do iPhone só chega 2–4 vezes por segundo).
   - No fim da letra, «Letra errada? Procurar outra» passa à seguinte que condiz; as letras marcadas como erradas ficam guardadas e não voltam a aparecer.
 - **Transferir** a música para o aparelho.
