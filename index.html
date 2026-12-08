@@ -115,8 +115,11 @@ h2{font-size:20px;font-weight:700;margin:26px 0 12px}
 .ln.man .lt{color:var(--ac);background:color-mix(in srgb,var(--ac) 15%,transparent)}
 .lti{width:4.6em;font-family:inherit;font-weight:600;font-size:14px;line-height:1;border:0;background:none;color:var(--tx);text-align:center;padding:0;outline:none}
 .ln{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.ln{font-size:clamp(22px,4vw,30px);font-weight:700;line-height:1.35;margin:14px 0;color:var(--tx2);opacity:.5;transition:opacity .25s,color .25s,transform .25s;cursor:pointer;transform-origin:left}
-.ln.on{color:var(--tx);opacity:1;transform:scale(1.03)}
+.ln{font-size:clamp(19px,3.2vw,25px);font-weight:700;line-height:1.38;margin:16px 0;color:var(--tx2);opacity:.45;transition:opacity .35s,color .35s;cursor:pointer}
+.ln.on{opacity:1;color:var(--tx)}
+/* frase atual: enche-se ao ritmo da voz (o fundo corre pelas linhas do ecrã seguidas, como uma fita) */
+.ln.on .lx{color:transparent;background:linear-gradient(90deg,var(--tx) calc(var(--lp,0)*100% - 6px),color-mix(in srgb,var(--tx) 42%,transparent) calc(var(--lp,0)*100% + 6px));-webkit-background-clip:text;background-clip:text;-webkit-box-decoration-break:slice;box-decoration-break:slice}
+.ln.past{opacity:.6}
 .chips{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
 .chip{padding:7px 14px;border-radius:18px;background:var(--bg2);border:1px solid var(--ln);font-size:14px}
 .chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
@@ -286,7 +289,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area
 </div>
 <script>
 // versão da app (o resumo das novidades e o ecrã de arranque usam-na)
-const APPV=56;
+const APPV=57;
 // Ecrã de arranque: completo na primeira abertura e depois de cada atualização; curto (~0,8 s) nas outras.
 // Sai quando a app estiver pronta (splashReady), com um mínimo por versão e um máximo de segurança de 5 s.
 (function(){var sp=document.getElementById('splash');if(!sp)return;
@@ -445,7 +448,7 @@ let driveCool=0;const driveOk=()=>Date.now()>driveCool;
 let dlJob=null;const SIL='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
 // músicas guardadas no aparelho (até 100): tocam sem pedir nada ao Drive
 // Resumo da última atualização: aparece uma vez depois de atualizar, só com as novidades desta versão (mesmo que se salte várias)
-const NEWS=['A letra tem agora um relógio próprio: segue a música sem saltar várias linhas de uma vez, mesmo quando o iPhone se engana na posição.','Os tempos que acertas à mão usam o mesmo relógio, por isso ficam certos.','Se a posição da música der um salto, fica anotado em Definições › Registo de falhas.'];
+const NEWS=['A frase da letra que está a ser cantada enche-se da esquerda para a direita ao ritmo da voz, em vez de acender toda de uma vez.','A letra é um pouco mais pequena e desliza com calma, com a frase atual a um terço do topo; frases compridas já não parecem saltar várias linhas.','Se deslizares a letra com o dedo, ela espera uns segundos antes de voltar à frase atual.'];
 function showNews(){const seen=st.get('seenVer',0);if(seen>=APPV||$('#news'))return;
   if($('#splash')){setTimeout(showNews,300);return}  // espera que o ecrã de arranque saia
   if(!seen&&!localStorage.getItem('cfg')){st.set('seenVer',APPV);return}  // instalação nova: não há novidades a mostrar
@@ -635,7 +638,7 @@ function render(){
     <button class="btn alt" id="rc" style="justify-self:start">Voltar a procurar capas em falta</button><small id="cvs"></small>
     <label style="margin-top:14px">Registo de falhas de reprodução</label><small id="plog" style="white-space:pre-wrap">${esc(plogs.join('\n'))||'Sem falhas registadas.'}</small>
     ${manual.length?'<button class="btn alt" id="cl">Remover músicas avulsas</button>':''}
-    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 56 · relógio próprio da letra</small></div>`;
+    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 57 · letra ao ritmo da voz</small></div>`;
     updCovStat();
     $('#carAuto').onchange=e=>{cfg.carAuto=e.target.checked;st.set('cfg',cfg);if(cfg.carAuto){startCarWatch();toast('Modo carro automático ligado')}else{stopCarWatch();toast('Modo carro automático desligado')}};
     $('#cv').onchange=e=>{cfg.covers=e.target.checked;st.set('cfg',cfg);if(cfg.covers)loadCovers()};
@@ -1052,7 +1055,7 @@ function lyDraw(o){const x=cur;o=o||lyCache[x.id]||{};
   const note=o.mine?'Tempos acertados por ti.':o.note||'';
   $('#ly').classList.toggle('ed',lyEd);
   $('#ly').innerHTML=(lyEd?'<div class="lyh">Põe a música a tocar e <b>toca numa linha quando ela começa</b>. A primeira acerta o atraso; uma segunda, mais à frente, acerta a velocidade. Para escrever um tempo exato, toca no tempo à esquerda.</div>':'')
-    +(lyLines.length?lyLines.map((l,k)=>'<p class="ln'+(lyMan.has(k)?' man':'')+'" data-k="'+k+'" data-t="'+(l.t==null?'':l.t)+'">'+(lyEd?'<span class="lt" data-lt="'+k+'">'+fmtT(l.t)+'</span>':'')+(esc(l.s)||'&nbsp;')+'</p>').join(''):'<div class="empty">A letra está vazia.</div>')
+    +(lyLines.length?lyLines.map((l,k)=>'<p class="ln'+(lyMan.has(k)?' man':'')+'" data-k="'+k+'" data-t="'+(l.t==null?'':l.t)+'">'+(lyEd?'<span class="lt" data-lt="'+k+'">'+fmtT(l.t)+'</span>':'')+'<span class="lx">'+(esc(l.s)||'&nbsp;')+'</span></p>').join(''):'<div class="empty">A letra está vazia.</div>')
     +(!lyEd&&(note||again)?'<div class="lyf">'+(note?'<small>'+esc(note)+'</small>':'')+again+'</div>':'')
     +(lyLines.length?'<div class="lyo">'+(lyEd?(o.mine?'<button id="lyRe">Repor original</button>':'')+'<button id="lyOk" class="pri">Concluir</button>':'<button id="lyEdB">⏱ Acertar tempos</button>')+'</div>':'');
   const on=(id,f)=>{const e=$('#'+id);if(e)e.onclick=ev=>{ev.stopPropagation();f()}};
@@ -1089,14 +1092,27 @@ au.addEventListener('waiting',()=>{lyC={t:au.currentTime||0,w:performance.now(),
 au.addEventListener('seeked',()=>{if(lyC.run&&Date.now()-seekAt>3000)plog('a posição saltou sem pedido para '+fmt(au.currentTime)+' (a letra ia em '+fmt(lyNow())+')');lySync()});
 // desvio sem aviso: se for passageiro (um salto de leitura), a letra ignora-o; se durar mais de 6 s, acerta-se
 let devSince=0;
-au.addEventListener('timeupdate',()=>{if(!lyC.run||au.paused)return;const d=au.currentTime-lyNow();
+au.addEventListener('seeking',()=>{lyC={t:au.currentTime||0,w:performance.now(),run:false}});  // a saltar: o relógio espera pelo «seeked»
+au.addEventListener('timeupdate',()=>{if(!lyC.run||au.paused||au.seeking)return;const d=au.currentTime-lyNow();
   if(Math.abs(d)<=1){devSince=0;lyC={t:lyNow()+d*.3,w:performance.now(),run:true};return}  // diferenças pequenas: corrige aos poucos
   if(!devSince)devSince=Date.now();
   if(Date.now()-jumpLog>10000){jumpLog=Date.now();plog('a posição do leitor ('+fmt(au.currentTime)+') afastou-se '+(d>0?'+':'')+d.toFixed(1)+' s do relógio · '+(navigator.userAgent.match(/OS [\d_]+|Mac OS X [\d_]+/)||[''])[0])}
   if(Date.now()-devSince>6000){devSince=0;lySync()}});
 function lyTick(){if(view!=='lyrics'||!lyLines.length)return;
-  const t=lyNow()+.15;let i=-1,b=-1;for(let k=0;k<lyLines.length;k++){const v=lyLines[k].t;if(v!=null&&v<=t&&v>=b){b=v;i=k}}
-  if(i===lyIdx)return;lyIdx=i;$$('#ly .ln').forEach((p,k)=>p.classList.toggle('on',k===i));const e=$('#ly .ln.on');if(e&&e.scrollIntoView)e.scrollIntoView({block:'center',behavior:'smooth'})}
+  const t=lyNow()+.05;let i=-1,b=-1;for(let k=0;k<lyLines.length;k++){const v=lyLines[k].t;if(v!=null&&v<=t&&v>=b){b=v;i=k}}
+  if(i!==lyIdx){lyIdx=i;$$('#ly .ln').forEach((p,k)=>{p.classList.toggle('on',k===i);p.classList.toggle('past',i>=0&&k<i)});lyScroll()}
+  // quanto da frase já foi cantado: até à frase seguinte, mas no máximo ~80 ms por letra (as pausas não atrasam o enchimento)
+  const e=i>=0&&$('#ly .ln.on');if(e){const L=lyLines[i];let n=null;for(let k=0;k<lyLines.length;k++){const v=lyLines[k].t;if(v!=null&&v>L.t&&(n==null||v<n))n=v}
+    const d=Math.max(.6,Math.min(n!=null?n-L.t:4,(L.s||'').length*.08+.4));e.style.setProperty('--lp',Math.max(0,Math.min(1,(t-L.t)/d)).toFixed(3))}}
+// deslizar calmo: a frase atual fica a um terço do topo; não mexe se o utilizador andou a deslizar a letra há pouco
+let lyUser=0,lyAnim=0;
+['wheel','touchmove'].forEach(n=>addEventListener(n,e=>{if(e.target.closest&&e.target.closest('#ly'))lyUser=Date.now()},{passive:true}));
+function lyScroll(){const e=$('#ly .ln.on'),m=$('#main');if(!e||!m||Date.now()-lyUser<4000)return;
+  const to=Math.max(0,m.scrollTop+e.getBoundingClientRect().top-m.getBoundingClientRect().top-m.clientHeight*.33),from=m.scrollTop;
+  if(Math.abs(to-from)<2)return;cancelAnimationFrame(lyAnim);
+  if(!window.requestAnimationFrame||matchMedia('(prefers-reduced-motion: reduce)').matches){m.scrollTop=to;return}
+  const t0=performance.now(),D=700,ease=x=>1-Math.pow(1-x,3);
+  const step=now=>{const x=Math.min(1,(now-t0)/D);m.scrollTop=from+(to-from)*ease(x);if(x<1)lyAnim=requestAnimationFrame(step)};lyAnim=requestAnimationFrame(step)}
 // o «timeupdate» do iPhone só chega 2–4 vezes por segundo: com a letra aberta segue a música a cada fotograma
 function lyLoop(){lyRaf=0;if(view!=='lyrics'||au.paused||!lyLines.length)return;lyTick();lyRaf=requestAnimationFrame(lyLoop)}
 const lyGo=()=>{if(!lyRaf&&window.requestAnimationFrame)lyRaf=requestAnimationFrame(lyLoop)};

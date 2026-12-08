@@ -295,6 +295,19 @@ test('letras: um salto na posição dada pelo iPhone não faz a letra saltar lin
   assert.equal(w.eval('lyLines[8].t'),14.5);
 });
 
+test('letras: a frase atual enche-se ao ritmo da voz e as anteriores ficam marcadas',async()=>{
+  const ly='[00:10.00]Frase curta\n[00:12.00]Uma frase bem mais comprida que demora a cantar\n[00:30.00]Fim';
+  const w=boot({store:{drive3:LIB},fetch:async u=>/lrclib/.test(u)?{ok:true,status:200,json:async()=>[{id:5,artistName:'Ana Moura',trackName:'Desfado',duration:200,syncedLyrics:ly}]}:Promise.reject(new TypeError('x'))});
+  w.Element.prototype.scrollIntoView=()=>{};Object.defineProperty(w.HTMLMediaElement.prototype,'duration',{get:()=>200,configurable:true});
+  let ct=13.95;Object.defineProperty(w.HTMLMediaElement.prototype,'currentTime',{get:()=>ct,set:v=>{ct=v},configurable:true});
+  w.eval("cur=songs.find(s=>s.title==='Desfado');cur.du=200;go('lyrics')");await wait(300);
+  const on=w.document.querySelector('#ly .ln.on');
+  assert.equal(on.dataset.k,'1');assert.ok(w.document.querySelector('#ly .ln[data-k="0"]').classList.contains('past'));
+  // 2 s depois do início de uma frase de 47 letras (~4,2 s a cantar): perto de metade
+  const lp=+on.style.getPropertyValue('--lp');assert.ok(lp>.4&&lp<.55,String(lp));
+  ct=25;w.eval('lyTick()');assert.equal(+on.style.getPropertyValue('--lp'),1);  // a pausa antes da frase seguinte não atrasa o enchimento
+});
+
 test('letras: uma letra sem tempos pode ganhar tempos a tocar em cada linha',async()=>{
   const w=boot({store:{drive3:LIB},fetch:async u=>/lrclib/.test(u)?{ok:true,status:200,json:async()=>[{id:6,artistName:'Ana Moura',trackName:'Desfado',duration:200,plainLyrics:'A\nB\nC'}]}:Promise.reject(new TypeError('x'))});
   w.Element.prototype.scrollIntoView=()=>{};Object.defineProperty(w.HTMLMediaElement.prototype,'duration',{get:()=>200,configurable:true});
