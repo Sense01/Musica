@@ -17,7 +17,7 @@ function boot({store={},deezer=()=>[],fetch,setup}={}){
     w.TextEncoder=TextEncoder;w.TextDecoder=TextDecoder;w.Blob=require('buffer').Blob;  // o jsdom não os traz
     for(const [k,v] of Object.entries(store))w.localStorage.setItem(k,JSON.stringify(v));
     w.HTMLMediaElement.prototype.play=()=>Promise.resolve();
-    w.HTMLMediaElement.prototype.pause=()=>{};
+    w.HTMLMediaElement.prototype.pause=()=>{};w.HTMLMediaElement.prototype.load=()=>{};
     w.matchMedia=()=>({matches:false});
     w.setTimeout=(st=>(f,ms,...a)=>st(f,ms>=12000?ms:Math.min(ms||0,20),...a))(w.setTimeout);  // acelera as esperas
     const ap=w.HTMLHeadElement.prototype.appendChild;
@@ -27,10 +27,13 @@ function boot({store={},deezer=()=>[],fetch,setup}={}){
         else setTimeout(()=>el.onerror&&el.onerror(),1);
         return el}
       return ap.call(this,el)};
+    let nb=0;w.__revoked=[];w.URL.createObjectURL=()=>'blob:t'+(++nb);w.URL.revokeObjectURL=u=>{w.__revoked.push(u)};  // o jsdom não os traz
     w.fetch=fetch||(()=>Promise.reject(new TypeError('Load failed')));
     if(setup)setup(w);
   }}).window;
   wins.push(w);return w}
+// resposta do Drive com o ficheiro inteiro
+const song=(body='mp3')=>Promise.resolve({ok:true,status:200,headers:{get:n=>n==='content-length'?String(body.length):'audio/mpeg'},json:async()=>({}),blob:async()=>new (require('buffer').Blob)([body],{type:'audio/mpeg'})});
 const dz=(artist,title,img)=>({title,artist:{name:artist},album:{title:'Álbum',cover_big:img,cover_medium:img}});
 
 test('o service worker não está vazio e usa a versão da app',()=>{
@@ -84,15 +87,14 @@ test('pesquisa ignora acentos',()=>{
 
 test('um ficheiro com erro: tenta outra vez, depois passa à seguinte e regista a causa',async()=>{
   const w=boot({store:{drive3:[1,2,3].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''}))},
-    fetch:()=>Promise.resolve({ok:false,status:404,json:async()=>({error:{message:'File not found'}})})});
+    fetch:u=>/id000000000000001/.test(u)?Promise.resolve({ok:false,status:404,json:async()=>({error:{message:'File not found'}})}):song()});
   w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();
-  const au=w.document.querySelector('#au');
-  au.dispatchEvent(new w.Event('error'));await wait(150);
-  assert.equal(w.eval('cur.title'),'S1');  // 1.º erro: tenta a mesma música outra vez
-  au.dispatchEvent(new w.Event('error'));await wait(150);
-  assert.equal(w.eval('cur.title'),'S2');  // 2.º erro: passa à seguinte
-  assert.match(w.localStorage.getItem('plog'),/S1/);  // a falha fica registada
-
+  await wait(400);
+  assert.equal(w.eval('cur.title'),'S2');                                // depois da 2.ª tentativa passou à seguinte
+  const log=w.localStorage.getItem('plog');
+  assert.match(log,/S1 · o download falhou \(HTTP 404\) · Drive: HTTP 404 · File not found/);
+  assert.equal(JSON.parse(log).length,1);
+  assert.match(w.document.querySelector('#au').src,/^blob:/);            // a seguinte toca
 });
 
 test('capas automáticas: se o iTunes falha (como no iPhone), o Deezer resolve',async()=>{
@@ -110,8 +112,8 @@ test('capas automáticas: se o iTunes falha (como no iPhone), o Deezer resolve',
 });
 
 test('a fila toca seguida: 6 músicas, cada uma acaba e a seguinte começa',async()=>{
-  const w=boot({store:{drive3:[1,2,3,4,5,6].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''}))}});
-  w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();
+  const w=boot({store:{drive3:[1,2,3,4,5,6].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''}))},fetch:()=>song()});
+  w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();await wait(20);
   const au=w.document.querySelector('#au'),seen=[w.eval('cur.title')];
   for(let k=0;k<5;k++){au.dispatchEvent(new w.Event('ended'));await wait(20);seen.push(w.eval('cur.title'))}
   assert.deepEqual(seen,['S1','S2','S3','S4','S5','S6']);
@@ -337,16 +339,16 @@ test('excel: YouTube preenche o link e separa «Artista - Título»',async()=>{
 test('sem rede: não salta músicas, regista uma vez e retoma a mesma quando a rede volta',async()=>{
   let net=false;
   const w=boot({store:{drive3:[1,2,3].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''}))},
-    fetch:()=>net?Promise.resolve({ok:true,status:206,json:async()=>({})}):Promise.reject(new TypeError('Load failed'))});
+    fetch:()=>net?song():Promise.reject(new TypeError('Load failed'))});
   w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();
-  const au=w.document.querySelector('#au');
-  for(let i=0;i<3;i++){au.dispatchEvent(new w.Event('error'));await wait(80)}
+  await wait(200);
   assert.equal(w.eval('cur.title'),'S1');                               // não passou à seguinte
   assert.equal(JSON.parse(w.localStorage.getItem('plog')).length,1);    // uma linha só
+  assert.match(w.localStorage.getItem('plog'),/o download falhou · sem ligação ao Drive/);
   assert.match(w.document.querySelector('#tA').textContent,/rede voltar/);
   const before=w.eval('att');net=true;w.dispatchEvent(new w.Event('online'));await wait(80);
   assert.equal(w.eval('cur.title'),'S1');assert.ok(w.eval('att')>before);  // voltou a carregar a mesma música
-  assert.equal(w.eval('waitNet'),null);
+  assert.equal(w.eval('waitNet'),null);assert.match(w.document.querySelector('#au').src,/^blob:/);
 });
 
 test('sem rede mas com a seguinte já guardada: passa a essa',async()=>{
@@ -367,10 +369,11 @@ function fakeAudio(w){const au=w.document.querySelector('#au');let t=0,src='';
 
 test('parou a meio sem erro: aos 150 s fica à espera, recarrega e volta aos 150 s',async()=>{
   const w=boot({store:{drive3:[1,2,3].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''}))},
-    fetch:()=>Promise.resolve({ok:true,status:206,json:async()=>({})}),
+    fetch:()=>song(),
     setup(w){const st=w.setTimeout;w.setTimeout=(f,ms,...a)=>st(f,ms===15000?30:ms,...a)}});  // os 15 s passam depressa
   const au=fakeAudio(w);
-  w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();
+  w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();await wait(20);
+  assert.match(au.src,/^blob:/);
   au.currentTime=150;au.dispatchEvent(new w.Event('timeupdate'));
   const before=w.eval('att');
   au.dispatchEvent(new w.Event('waiting'));await wait(150);              // o tempo não anda
@@ -382,22 +385,21 @@ test('parou a meio sem erro: aos 150 s fica à espera, recarrega e volta aos 150
   assert.equal(au.currentTime,150);                                      // retoma no mesmo segundo
 });
 
-test('parou a meio sem rede: carregar ▶ volta a carregar a mesma música e toca',async()=>{
-  const w=boot({store:{drive3:[1,2,3].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''}))},
-    setup(w){const st=w.setTimeout;w.setTimeout=(f,ms,...a)=>st(f,ms===15000?30:ms,...a)}});  // sem rede (fetch falha sempre)
+test('ao abrir sem rede: ▶ espera pela rede; com a rede de volta, ▶ toca a mesma música no mesmo segundo',async()=>{
+  let net=false;
+  const w=boot({store:{drive3:[1,2,3].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''})),last:{id:'id000000000000002',t:150,q:[],qi:0}},
+    fetch:()=>net?song():Promise.reject(new TypeError('Load failed'))});
   const au=fakeAudio(w);
-  w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();
-  au.currentTime=150;au.dispatchEvent(new w.Event('timeupdate'));
-  au.dispatchEvent(new w.Event('waiting'));await wait(150);
-  const log=w.localStorage.getItem('plog');
-  assert.match(log,/parou a meio · sem ligação ao Drive \(Load failed\) · o aparelho diz que (tem|está sem) rede · à espera da rede/);
+  assert.equal(w.eval('cur.title'),'S2');
+  w.document.querySelector('[data-a="play"]').click();await wait(150);
+  assert.match(w.localStorage.getItem('plog'),/S2 · o download falhou · sem ligação ao Drive \(Load failed\) · o aparelho diz que (tem|está sem) rede · à espera da rede/);
   assert.ok(w.eval('waitNet'));
   let plays=0;w.HTMLMediaElement.prototype.play=()=>{plays++;return Promise.resolve()};
-  const before=w.eval('att');
-  w.document.querySelector('[data-a="play"]').click();
+  net=true;const before=w.eval('att');
+  w.document.querySelector('[data-a="play"]').click();await wait(20);
   assert.ok(w.eval('att')>before);                                       // voltou a carregar
   assert.equal(w.eval('waitNet'),null);                                  // deixou de esperar
-  assert.equal(w.eval('cur.title'),'S1');
+  assert.equal(w.eval('cur.title'),'S2');assert.match(au.src,/^blob:/);
   assert.ok(plays>0);assert.equal(w.eval('wantPlay'),true);              // e toca
   au.dispatchEvent(new w.Event('loadedmetadata'));
   assert.equal(au.currentTime,150);                                      // no mesmo segundo
@@ -433,64 +435,93 @@ test('Google sem CORS mas com rede: regista o bloqueio, não diz "sem ligação"
 test('depois de um bloqueio do Google: 30 min sem pré-carga nem leitura de etiquetas; etiquetas pedem só o início do ficheiro',async()=>{
   const seen=[];
   const w=boot({store:{drive3:[1,2,3].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''})),cfg:{key:'KEY',tags:false}},
-    fetch:(u,o)=>{seen.push(o||{});return Promise.reject(new TypeError('Load failed'))}});
+    fetch:(u,o)=>{seen.push(o||{});return o&&o.headers?Promise.reject(new TypeError('Load failed')):new Promise(()=>{})}});  // a música fica a descarregar
   w.eval("readTag({id:'id000000000000009'}).catch(()=>{})");await wait(20);
   assert.equal(seen[0].headers.Range,'bytes=0-524287');
-  w.eval("driveCool=Date.now()+60000");seen.length=0;
+  w.eval("driveCool=Date.now()+60000");
   w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();await wait(20);
-  w.eval('prefetchNext()');
+  seen.length=0;w.eval('dlJob=null;prefetchNext()');
   assert.equal(w.eval('pre'),null);assert.equal(seen.length,0);
 });
 
-test('ao abrir a app: uma falha da música restaurada não a põe a tocar nem salta',async()=>{
-  const w=boot({store:{drive3:[1,2,3].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''})),last:{id:'id000000000000002',t:42,q:[],qi:0}},
-    fetch:()=>Promise.resolve({ok:false,status:404,json:async()=>({error:{message:'File not found'}})})});
+test('ao abrir a app: a música restaurada não descarrega nada nem toca até carregares em ▶',async()=>{
+  const seen=[];
+  const w=boot({store:{drive3:[1,2,3].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''})),last:{id:'id000000000000002',t:42,q:[],qi:0},cfg:{key:'KEY',tags:false}},
+    fetch:u=>{seen.push(u);return song()}});
   let plays=0;w.HTMLMediaElement.prototype.play=()=>{plays++;return Promise.resolve()};
-  const au=w.document.querySelector('#au');
+  await wait(100);
   assert.equal(w.eval('cur.title'),'S2');
-  for(let i=0;i<3;i++){au.dispatchEvent(new w.Event('error'));await wait(100)}
-  assert.equal(w.eval('cur.title'),'S2');
-  assert.equal(w.eval('wantPlay'),false);
-  assert.equal(plays,0);
+  assert.equal(seen.filter(u=>/alt=media/.test(u)).length,0);
+  assert.equal(w.eval('wantPlay'),false);assert.equal(plays,0);
+  assert.equal(JSON.parse(w.localStorage.getItem('last')).t,42);         // a posição guardada não se perde
 });
 
 test('bloqueio do Google com chave: volta a tentar pela API, nunca pelo download público (dá 403 no leitor)',async()=>{
+  const seen=[];
   const w=boot({store:{drive3:[1,2].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''})),cfg:{key:'KEY',tags:false}},
-    fetch:(u,o)=>o&&o.mode==='no-cors'?Promise.resolve({type:'opaque'}):Promise.reject(new TypeError('Load failed'))});
-  w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();
+    fetch:(u,o)=>{seen.push(u);return o&&o.mode==='no-cors'?Promise.resolve({type:'opaque'}):Promise.reject(new TypeError('Load failed'))}});
+  w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();await wait(150);
+  assert.match(w.localStorage.getItem('plog'),/o Google bloqueou/);
+  w.document.querySelectorAll('.row')[1].click();await wait(20);
+  assert.ok(seen.some(u=>/files\/id000000000000001\?alt=media/.test(u))&&seen.some(u=>/files\/id000000000000002\?alt=media/.test(u)));
+  assert.ok(seen.filter(u=>/drive|google/.test(u)).every(u=>/^https:\/\/www\.googleapis\.com\/drive\/v3\/files\//.test(u)),seen.join('\n'));
+});
+
+test('cada música: um só pedido para a memória, toca daí, a anterior é apagada e nada fica no aparelho',async()=>{
+  const seen=[],cache={put:0,deleted:[]};
+  const w=boot({store:{drive3:[1,2].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''})),cfg:{key:'KEY',tags:false},acIds:['x']},
+    fetch:(u,o)=>{if(/alt=media/.test(u))seen.push([u,o]);return song()},
+    setup(w){w.caches={open:async()=>({put:async()=>{cache.put++}}),delete:async n=>{cache.deleted.push(n);return true}}}});
+  assert.deepEqual(cache.deleted,['drums-audio']);assert.equal(w.localStorage.getItem('acIds'),null);  // a cópia da v42 é apagada
   const au=w.document.querySelector('#au');
-  assert.match(au.src,/googleapis\.com/);
-  au.dispatchEvent(new w.Event('error'));await wait(120);
-  assert.match(au.src,/googleapis\.com\/drive\/v3\/files\/id000000000000001/);
-  w.document.querySelectorAll('.row')[1].click();
-  assert.match(au.src,/googleapis\.com\/drive\/v3\/files\/id000000000000002/);
+  w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();await wait(20);
+  assert.equal(seen.length,1);assert.equal(seen[0][1].headers,undefined);  // um pedido, ficheiro inteiro
+  const b1=au.src;assert.match(b1,/^blob:/);assert.equal(w.eval('curBlob'),b1);
+  w.eval('nav(1)');await wait(20);
+  assert.equal(w.eval('cur.title'),'S2');assert.equal(seen.length,2);
+  assert.ok(w.__revoked.includes(b1));                                   // a anterior saiu da memória
+  assert.equal(cache.put,0);
 });
 
-test('músicas guardadas no aparelho: a pré-carga fica guardada e a música toca da cópia, sem pedir ao Drive',async()=>{
-  const store=new Map();const seen=[];
+test('progresso do download à volta do botão de play; pausa a meio não cancela o download',async()=>{
+  let release;const gate=new Promise(r=>release=r);
+  const body={getReader(){let k=0;return{read:async()=>{k++;if(k===1)return{done:false,value:new Uint8Array(4)};if(k===2){await gate;return{done:false,value:new Uint8Array(6)}}return{done:true}}}}};
   const w=boot({store:{drive3:[1,2].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''})),cfg:{key:'KEY',tags:false}},
-    fetch:u=>{seen.push(u);return Promise.resolve({ok:true,status:200,headers:{get:()=>'1000'},blob:async()=>new w.Blob(['mp3'],{type:'audio/mpeg'})})},
-    setup(w){w.caches={open:async()=>({put:async(k,r)=>{store.set(k,r)},match:async k=>store.get(k),delete:async k=>store.delete(k)})};
-      w.Response=class{constructor(b){this.b=b}async blob(){return this.b}};let n=0;w.URL.createObjectURL=()=>'blob:c'+(++n);w.URL.revokeObjectURL=()=>{}}});
-  w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();
-  w.eval('prefetchNext()');await wait(50);
-  assert.equal(w.eval('JSON.stringify(acIds)'),'["id000000000000002"]');
-  w.eval('pre=null');seen.length=0;
-  w.eval('nav(1)');await wait(50);
-  assert.equal(w.eval('cur.title'),'S2');assert.match(w.document.querySelector('#au').src,/^blob:/);
-  assert.equal(seen.length,0);                                           // nenhum pedido ao Drive
+    fetch:()=>Promise.resolve({ok:true,status:200,headers:{get:n=>n==='content-length'?'10':'audio/mpeg'},body})});
+  w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();await wait(20);
+  const b=w.document.querySelector('#mini [data-a="play"]');
+  assert.ok(b.classList.contains('dl'));assert.equal(b.style.getPropertyValue('--dl'),'40');
+  assert.equal(b.querySelector('.pp').getAttribute('href'),'#i-pause');  // vai tocar quando acabar
+  b.click();assert.equal(w.eval('wantPlay'),false);assert.ok(w.eval('dlJob'));  // pausa: o download continua
+  assert.equal(b.querySelector('.pp').getAttribute('href'),'#i-play');
+  release();await wait(20);
+  assert.ok(!b.classList.contains('dl'));assert.match(w.document.querySelector('#au').src,/^blob:/);
+  assert.equal(w.eval('wantPlay'),false);
 });
 
-test('por defeito, tocar uma música não faz downloads extra ao Drive (sem etiquetas nem pré-carga)',async()=>{
+test('nos últimos 30 s descarrega a seguinte para a memória e passa a ela sem novo pedido',async()=>{
+  const seen=[];
+  const w=boot({store:{drive3:[1,2,3].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''})),cfg:{key:'KEY',tags:false}},fetch:u=>{if(/alt=media/.test(u))seen.push(u);return song()}});
+  const au=fakeAudio(w);
+  w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();await wait(20);
+  au.currentTime=100;au.dispatchEvent(new w.Event('timeupdate'));assert.equal(w.eval('pre'),null);  // ainda cedo
+  au.currentTime=280;au.dispatchEvent(new w.Event('timeupdate'));await wait(20);
+  assert.equal(seen.length,2);assert.match(seen[1],/id000000000000002/);
+  const nx=w.eval('pre.u');
+  au.dispatchEvent(new w.Event('ended'));await wait(20);
+  assert.equal(w.eval('cur.title'),'S2');assert.equal(au.src,nx);assert.equal(seen.length,2);
+});
+
+test('por defeito, tocar uma música faz um único download ao Drive (sem etiquetas nem pré-carga)',async()=>{
   const media=[];
   const w=boot({store:{drive3:[1,2,3].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''})),cfg:{key:'KEY',folder:'F'},last:null},
-    fetch:u=>{if(/alt=media/.test(u))media.push(u);return Promise.reject(new TypeError('Load failed'))}});
+    fetch:u=>{if(/alt=media/.test(u))media.push(u);return /alt=media/.test(u)?song():Promise.reject(new TypeError('Load failed'))}});
   w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();
   const au=w.document.querySelector('#au');
-  assert.match(au.src,/googleapis\.com\/drive\/v3\/files\/id000000000000001\?alt=media/);
+  await wait(20);
   for(const e of ['playing','progress','canplaythrough','pause'])au.dispatchEvent(new w.Event(e));
   await wait(300);
-  assert.deepEqual(media,[]);
+  assert.equal(media.length,1);assert.match(media[0],/files\/id000000000000001\?alt=media/);
 });
 
 test('quem tinha a leitura de etiquetas ligada fica com ela desligada na v44',()=>{
