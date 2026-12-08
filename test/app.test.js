@@ -491,6 +491,7 @@ test('progresso do download à volta do botão de play; pausa a meio não cancel
   w.eval("go('lib')");w.document.querySelectorAll('.row')[0].click();await wait(20);
   const b=w.document.querySelector('#mini [data-a="play"]');
   assert.ok(b.classList.contains('dl'));assert.equal(b.style.getPropertyValue('--dl'),'40');
+  await wait(80);assert.match(b.querySelector('.ring .wv').getAttribute('d')||'',/^M[\d.]+ [\d.]+L/);  // onda desenhada à volta do botão
   assert.equal(b.querySelector('.pp').getAttribute('href'),'#i-pause');  // vai tocar quando acabar
   b.click();assert.equal(w.eval('wantPlay'),false);assert.ok(w.eval('dlJob'));  // pausa: o download continua
   assert.equal(b.querySelector('.pp').getAttribute('href'),'#i-play');

@@ -77,8 +77,12 @@ h2{font-size:20px;font-weight:700;margin:26px 0 12px}
 #msg{color:var(--ac);font-size:13px;min-height:18px}
 #rep,#rep2{position:relative}
 [data-a=play]{position:relative}
-[data-a=play].dl::after{content:'';position:absolute;left:50%;top:50%;width:1.55em;height:1.55em;margin:-.775em 0 0 -.775em;border-radius:50%;background:conic-gradient(currentColor calc(var(--dl,0)*3.6deg),rgba(128,128,128,.28) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));pointer-events:none}
-[data-a=play].dl.spin::after{animation:dlspin 1s linear infinite}@keyframes dlspin{to{transform:rotate(360deg)}}
+/* indicador de download ondulado (Material 3 Expressive): onda na parte descarregada, folga, pista lisa; o ícone encolhe com efeito de mola */
+[data-a=play]>svg:not(.ring){transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
+[data-a=play].dl>svg:not(.ring){transform:scale(.6)}
+[data-a=play] .ring{position:absolute;left:50%;top:50%;width:1.8em;height:1.8em;margin:-.9em 0 0 -.9em;fill:none;overflow:visible;pointer-events:none;opacity:0;transform:scale(.7) rotate(-40deg);transition:opacity .25s,transform .5s cubic-bezier(.34,1.56,.64,1)}
+[data-a=play].dl .ring{opacity:1;transform:none}
+.ring path{fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}.ring .tr{opacity:.22}.ring .wv{stroke:var(--ac)}
 #rep.one::after,#rep2.one::after{content:"1";position:absolute;right:-5px;top:-5px;width:13px;height:13px;border-radius:50%;background:var(--ac);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .hasart svg{display:none}
 #ly{max-width:640px;margin:0 auto;padding-bottom:30vh}
@@ -525,7 +529,7 @@ function render(){
     <button class="btn alt" id="rc" style="justify-self:start">Voltar a procurar capas em falta</button><small id="cvs"></small>
     <label style="margin-top:14px">Registo de falhas de reprodução</label><small id="plog" style="white-space:pre-wrap">${esc(plogs.join('\n'))||'Sem falhas registadas.'}</small>
     ${manual.length?'<button class="btn alt" id="cl">Remover músicas avulsas</button>':''}
-    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 45 · cada música num só download</small></div>`;
+    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 46 · animação de download ondulada</small></div>`;
     updCovStat();
     $('#carAuto').onchange=e=>{cfg.carAuto=e.target.checked;st.set('cfg',cfg);if(cfg.carAuto){startCarWatch();toast('Modo carro automático ligado')}else{stopCarWatch();toast('Modo carro automático desligado')}};
     $('#cv').onchange=e=>{cfg.covers=e.target.checked;st.set('cfg',cfg);if(cfg.covers)loadCovers()};
@@ -970,9 +974,22 @@ function getSong(x,play=true,t=0,job){if(dlJob&&dlJob!==job)dlJob.ctl.abort();
       dropBlob();curBlob=URL.createObjectURL(b);setSrc(curBlob,wantPlay,t);ui()},
     e=>{if(dlJob!==j)return;dlJob=null;ui();if(a!==att||x!==cur)return;
       playFail(j.why||'o download falhou'+(e&&/^HTTP/.test(e.message)?' ('+e.message+')':''))})}
-// progresso do download à volta do botão de play (a rodar quando o Drive não diz o tamanho)
-function dlUi(){$$('[data-a="play"]').forEach(b=>{b.classList.toggle('dl',!!dlJob);b.classList.toggle('spin',!!dlJob&&!(dlJob.p>0));
-  b.style.setProperty('--dl',dlJob&&dlJob.p>0?Math.round(dlJob.p*100):25);b.title=dlJob?'A carregar'+(dlJob.p>0?' '+Math.round(dlJob.p*100)+'%':'…'):''})}
+// progresso do download à volta do botão de play: onda que avança (Material 3 Expressive); sem tamanho conhecido, um arco ondulado a rodar
+let ringRaf=0,ringP=0;const calm=()=>matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function wavePath(a0,a1,amp,ph){if(a1-a0<.01)return '';const r=18,n=Math.max(2,Math.ceil((a1-a0)*r/1.2));let d='';
+  for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n,k=amp?r+amp*Math.sin(a*8+ph):r;d+=(i?'L':'M')+(24+k*Math.sin(a)).toFixed(2)+' '+(24-k*Math.cos(a)).toFixed(2)}
+  return d}
+function ringFrame(t){ringRaf=0;if(!dlJob){ringP=0;return}
+  const G=.32,ph=calm()?0:-t/160;let a0,a1,amp;
+  if(dlJob.p>0){ringP+=(dlJob.p-ringP)*.12;a0=0;a1=ringP*2*Math.PI;amp=1.1*Math.min(1,ringP*10,(1-ringP)*14)}  // a onda acalma no início e no fim
+  else{const rot=calm()?0:t/420,len=(.45+.3*Math.sin(t/520))*2*Math.PI;a0=rot;a1=rot+len;amp=1.1}
+  const wv=wavePath(a0,a1,Math.max(amp,0),ph),tr=wavePath(a1+G,a0+2*Math.PI-G,0,0);
+  $$('[data-a="play"] .ring').forEach(g=>{g.children[0].setAttribute('d',tr);g.children[1].setAttribute('d',wv)});
+  ringRaf=requestAnimationFrame(ringFrame)}
+function dlUi(){$$('[data-a="play"]').forEach(b=>{if(!b.querySelector('.ring'))b.insertAdjacentHTML('beforeend','<svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><path class="tr"/><path class="wv"/></svg>');
+  b.classList.toggle('dl',!!dlJob);b.classList.toggle('spin',!!dlJob&&!(dlJob.p>0));
+  b.style.setProperty('--dl',dlJob&&dlJob.p>0?Math.round(dlJob.p*100):25);b.title=dlJob?'A carregar'+(dlJob.p>0?' '+Math.round(dlJob.p*100)+'%':'…'):''});
+  if(dlJob&&!ringRaf&&typeof requestAnimationFrame==='function')ringRaf=requestAnimationFrame(ringFrame)}
 // o iPhone só deixa tocar a partir de um toque: um som silencioso no toque abre o leitor para quando o download acabar
 let unlocked=false;
 function unlock(){if(unlocked)return;unlocked=true;try{au.src=SIL;const p=au.play();if(p&&p.then)p.then(()=>{if(au.src===SIL)au.pause()},()=>{unlocked=false})}catch{unlocked=false}}

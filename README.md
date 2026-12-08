@@ -65,7 +65,7 @@ As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com inter
 - Atalhos de teclado no computador: Espaço (tocar/pausa), ← → (10 s), Enter, Esc.
 - Se uma música falhar, a app tenta outra vez (retomando no mesmo segundo), passa à seguinte e regista a causa em **Definições → Registo de falhas de reprodução**.
 - Se a música parar a meio sem erro (15 s à espera sem o tempo andar), recarrega e continua no mesmo ponto.
-- Ao dar ▶, a música é descarregada inteira num só pedido para a memória (o progresso aparece à volta do botão de play) e toca daí: avançar e recuar não fazem pedidos ao Drive. Ao passar à seguinte, a anterior é apagada da memória. Nenhuma música fica guardada no aparelho.
+- Ao dar ▶, a música é descarregada inteira num só pedido para a memória (o progresso aparece à volta do botão de play, num indicador ondulado ao estilo Material 3 Expressive: a onda avança com o download e o ícone encolhe; sem tamanho conhecido, roda um arco ondulado) e toca daí: avançar e recuar não fazem pedidos ao Drive. Ao passar à seguinte, a anterior é apagada da memória. Nenhuma música fica guardada no aparelho.
 - Nos últimos 30 s de uma música, a seguinte é descarregada para a memória, para não parar entre músicas com o ecrã bloqueado.
 - Pausa durante o download: o download continua e a música fica pronta, sem tocar.
 - Ao abrir a app, a última música aparece mas só é descarregada quando carregares em ▶.
