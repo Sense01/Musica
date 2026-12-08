@@ -4,7 +4,7 @@ Leitor de música para iPhone (e computador) que toca as músicas de uma pasta d
 
 **Abrir:** https://sense01.github.io/Musica/
 
-Versão atual: **49**
+Versão atual: **50**
 
 ---
 
@@ -37,7 +37,7 @@ As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com inter
 ### Arranque
 - **Animação completa** (~2,2 s) só na primeira abertura e depois de cada atualização: a bateria monta-se a tempo, a 120 BPM (bombo no tempo 1, caixa e timbalões nas colcheias seguintes, pratos no tempo 3, baquetas em colcheias), e «Drums» entra letra a letra num rufo, seguido de «toca alto». Ao fim de 1 s aparece «Toca para saltar».
 - **Nas outras aberturas** (~0,8 s): o ícone dá uma batida e entra na app.
-- O ecrã de arranque sai quando a biblioteca está desenhada (no máximo 5 s). No fim, o ícone encolhe e voa para o seu lugar na app (o ícone do menu lateral no computador, a capa do mini-leitor no iPhone); se não estiver visível, o ecrã só se dissolve. Com «reduzir movimento», só dissolve.
+- O ecrã de arranque sai quando a biblioteca está desenhada (no máximo 5 s). No fim, o ícone voa para o seu lugar na app (o ícone do menu lateral no computador, a capa do mini-leitor no iPhone) numa curva suave: os cantos ganham a forma do destino, o brilho apaga-se e, no último terço, o ícone funde-se com a capa, que o recebe com um pequeno ressalto; se não estiver visível, o ecrã só se dissolve. Com «reduzir movimento», só dissolve.
 - No iPhone não há clarão: a imagem de arranque do sistema, o fundo do ecrã de arranque e a cor da app instalada são o mesmo escuro (`#0a0a0b`). A barra de estado é translúcida, com uma faixa por trás do relógio.
 
 ### Biblioteca

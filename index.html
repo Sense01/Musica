@@ -197,12 +197,13 @@ h1{font-size:28px}
 #splash{--beat:.5s;--e:calc(var(--beat)/2);--s:calc(var(--beat)/4);position:fixed;inset:0;z-index:1000;background:#0a0a0b;color:#fff;overflow:hidden;cursor:pointer;transition:background-color .5s ease,opacity .5s ease}
 #splash.out{pointer-events:none}#splash.out:not(.fly){opacity:0}
 #splash.fly{background-color:rgba(10,10,11,0)}
-.fly .sp-glow,.fly .sp-txt,.fly .sp-ring,.fly .sp-skip{opacity:0;transition:opacity .3s}
+.fly .sp-glow,.fly .sp-txt{opacity:0;transition:opacity .3s ease-out}
 .sp-glow{position:absolute;left:50%;top:50%;width:140vmax;height:140vmax;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(250,35,59,.34),rgba(250,35,59,.08) 45%,transparent 70%);animation:spglow calc(var(--beat)*2) ease-out both}
 /* o ícone fica sempre no centro do ecrã, igual à imagem de arranque do iPhone */
 .sp-in{position:absolute;left:50%;top:50%;width:168px;height:168px;margin:-84px 0 0 -84px}
-.sp-ico{position:relative;width:168px;height:168px;transition:transform .6s cubic-bezier(.3,.7,.2,1),opacity .2s .45s}
-.fly .sp-ico{opacity:0}
+.sp-ico{position:relative;width:168px;height:168px}
+.nowa .sp-ico{transition:transform .6s cubic-bezier(.3,.7,.2,1),opacity .2s .45s}.fly.nowa .sp-ico{opacity:0}  /* browsers sem Web Animations */
+.fly .sp-ring{animation:none!important;opacity:0}.fly .sp-skip{opacity:0;transition:opacity .15s}
 .sp-logo{position:relative;width:100%;height:100%;border-radius:27%;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.09),0 18px 60px rgba(250,35,59,.5)}
 .sp-logo svg{display:block;width:100%;height:100%}
 .sp-logo .p{transform-box:fill-box;transform-origin:center;animation-fill-mode:both}
@@ -274,7 +275,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area
 </div>
 <script>
 // versão da app (o resumo das novidades e o ecrã de arranque usam-na)
-const APPV=49;
+const APPV=50;
 // Ecrã de arranque: completo na primeira abertura e depois de cada atualização; curto (~0,8 s) nas outras.
 // Sai quando a app estiver pronta (splashReady), com um mínimo por versão e um máximo de segurança de 5 s.
 (function(){var sp=document.getElementById('splash');if(!sp)return;
@@ -286,13 +287,24 @@ const APPV=49;
   // onde o ícone vai pousar: o ícone do cabeçalho; se não estiver visível, a capa do mini-leitor
   function target(){var sel=['#side .logo svg','#mArt'];for(var k=0;k<sel.length;k++){var e=document.querySelector(sel[k]);if(!e)continue;
     var r=e.getBoundingClientRect(),cs=getComputedStyle(e);
-    if(r.width>4&&r.height>4&&r.bottom>0&&r.right>0&&r.top<innerHeight&&r.left<innerWidth&&cs.visibility!=='hidden'&&cs.display!=='none')return r}return null}
+    if(r.width>4&&r.height>4&&r.bottom>0&&r.right>0&&r.top<innerHeight&&r.left<innerWidth&&cs.visibility!=='hidden'&&cs.display!=='none')return {el:e,r:r,rad:parseFloat(cs.borderTopLeftRadius)||0}}return null}
+  // Transição de elemento partilhado: o ícone segue uma curva Material 3 (emphasized), os cantos ganham a forma do destino,
+  // o brilho apaga-se e, na parte final, o ícone funde-se com a capa verdadeira, que o recebe com um pequeno ressalto.
   function end(){if(done)return;done=true;clearTimeout(tMin);clearTimeout(tMax);
-    var t=reduce?null:target(),ico=sp.querySelector('.sp-ico');
-    if(t&&ico){var i=ico.getBoundingClientRect(),sc=Math.min(t.width,t.height)/i.width;
-      ico.style.transform='translate('+((t.left+t.width/2)-(i.left+i.width/2))+'px,'+((t.top+t.height/2)-(i.top+i.height/2))+'px) scale('+sc+')';
-      sp.classList.add('fly')}
-    sp.classList.add('out');setTimeout(function(){sp.remove()},700)}
+    var t=reduce?null:target(),ico=sp.querySelector('.sp-ico'),logo=sp.querySelector('.sp-logo'),D=780,wait=700;
+    if(t&&ico){var i=ico.getBoundingClientRect(),r=t.r,sc=Math.min(r.width,r.height)/i.width,
+        tf='translate('+((r.left+r.width/2)-(i.left+i.width/2))+'px,'+((r.top+r.height/2)-(i.top+i.height/2))+'px) scale('+sc+')';
+      sp.classList.add('fly');
+      if(ico.animate&&logo){var E='cubic-bezier(.2,0,0,1)';wait=D+80;
+        sp.style.transition='background-color '+Math.round(D*.75)+'ms cubic-bezier(.3,0,.2,1)';
+        logo.style.animation='none';  // pára a batida para o voo partir do tamanho certo
+        ico.animate([{transform:'none'},{transform:tf}],{duration:D,easing:E,fill:'forwards'});
+        ico.animate([{opacity:1},{opacity:1,offset:.62},{opacity:0}],{duration:D,easing:'ease-in',fill:'forwards'});
+        logo.animate([{borderRadius:'27%',boxShadow:'0 0 0 1px rgba(255,255,255,.09),0 18px 60px rgba(250,35,59,.5)'},
+          {borderRadius:(t.rad/sc)+'px',boxShadow:'0 0 0 1px rgba(255,255,255,0),0 0 0 rgba(250,35,59,0)'}],{duration:D,easing:E,fill:'forwards'});
+        try{t.el.animate([{transform:'scale(.86)',opacity:.35},{transform:'scale(.86)',opacity:.35,offset:.62},{transform:'scale(1.06)',opacity:1,offset:.86},{transform:'none',opacity:1}],{duration:D+160,easing:'ease-out'})}catch(e){}}
+      else{sp.classList.add('nowa');ico.style.transform=tf}}
+    sp.classList.add('out');setTimeout(function(){sp.remove()},wait)}
   function go(){if(ready&&minDone)end()}
   window.splashReady=function(){ready=true;go()};
   sp.addEventListener('click',end);  // tocar salta a animação
@@ -422,9 +434,7 @@ let driveCool=0;const driveOk=()=>Date.now()>driveCool;
 let dlJob=null;const SIL='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
 // músicas guardadas no aparelho (até 100): tocam sem pedir nada ao Drive
 // Resumo da última atualização: aparece uma vez depois de atualizar, só com as novidades desta versão (mesmo que se salte várias)
-const NEWS=['Arranque mais rápido: a animação completa só aparece na primeira vez e depois de cada atualização. Nas outras vezes, o ícone dá uma batida e entra na app.',
-  'A animação está a tempo, a 120 BPM, e no fim o ícone voa para o seu lugar na app. Toca no ecrã para a saltar.',
-  'No iPhone já não há clarão branco ao abrir: o fundo escuro é o mesmo do início ao fim.'];
+const NEWS=['Ao abrir a app, o ícone voa mais suavemente para a capa da música no mini-leitor e funde-se com ela.'];
 function showNews(){const seen=st.get('seenVer',0);if(seen>=APPV||$('#news'))return;
   if($('#splash')){setTimeout(showNews,300);return}  // espera que o ecrã de arranque saia
   if(!seen&&!localStorage.getItem('cfg')){st.set('seenVer',APPV);return}  // instalação nova: não há novidades a mostrar
@@ -608,7 +618,7 @@ function render(){
     <button class="btn alt" id="rc" style="justify-self:start">Voltar a procurar capas em falta</button><small id="cvs"></small>
     <label style="margin-top:14px">Registo de falhas de reprodução</label><small id="plog" style="white-space:pre-wrap">${esc(plogs.join('\n'))||'Sem falhas registadas.'}</small>
     ${manual.length?'<button class="btn alt" id="cl">Remover músicas avulsas</button>':''}
-    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 49 · arranque mais rápido</small></div>`;
+    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 50 · ícone funde-se com a capa</small></div>`;
     updCovStat();
     $('#carAuto').onchange=e=>{cfg.carAuto=e.target.checked;st.set('cfg',cfg);if(cfg.carAuto){startCarWatch();toast('Modo carro automático ligado')}else{stopCarWatch();toast('Modo carro automático desligado')}};
     $('#cv').onchange=e=>{cfg.covers=e.target.checked;st.set('cfg',cfg);if(cfg.covers)loadCovers()};
