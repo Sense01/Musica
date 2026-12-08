@@ -273,6 +273,28 @@ test('letras: acertar tempos linha a linha (as seguintes acompanham) e escrever 
   assert.deepEqual(ts(),[0,5,10,15,20,25]);  // repor original
 });
 
+test('letras: um salto na posição dada pelo iPhone não faz a letra saltar linhas, e fica registado',async()=>{
+  const ly=Array.from({length:10},(_,i)=>`[00:${String(i*2).padStart(2,'0')}.00]L${i}`).join('\n');
+  const w=boot({store:{drive3:LIB},fetch:async u=>/lrclib/.test(u)?{ok:true,status:200,json:async()=>[{id:5,artistName:'Ana Moura',trackName:'Desfado',duration:200,syncedLyrics:ly}]}:Promise.reject(new TypeError('x'))});
+  w.Element.prototype.scrollIntoView=()=>{};const P=w.HTMLMediaElement.prototype;
+  Object.defineProperty(P,'duration',{get:()=>200,configurable:true});Object.defineProperty(P,'paused',{get:()=>false,configurable:true});
+  let ct=4.2,now=1000;Object.defineProperty(P,'currentTime',{get:()=>ct,set:v=>{ct=v},configurable:true});
+  w.performance.now=()=>now;
+  w.eval("cur=songs.find(s=>s.title==='Desfado');cur.du=200;go('lyrics')");await wait(300);
+  const au=w.document.querySelector('#au'),on=()=>w.document.querySelector('#ly .ln.on').dataset.k;
+  au.dispatchEvent(new w.Event('playing'));w.eval('lyIdx=-1;lyTick()');assert.equal(on(),'2');
+  now+=1000;ct=11.2;  // passou 1 s, mas o iPhone diz que a música saltou 6 s
+  w.eval('lyTick()');assert.equal(on(),'2');  // a letra segue o relógio: continua na mesma linha
+  au.dispatchEvent(new w.Event('timeupdate'));
+  assert.match(w.eval('plogs[0]'),/afastou-se \+6\.0 s/);
+  // um salto pedido pelo utilizador volta a acertar o relógio
+  w.document.querySelector('#ly .ln[data-k="7"]').click();au.dispatchEvent(new w.Event('seeked'));
+  w.eval('lyTick()');assert.equal(on(),'7');
+  // no modo de acerto, tocar numa linha usa o mesmo relógio
+  now+=500;ct=99;w.document.querySelector('#lyEdB').click();w.document.querySelector('#ly .ln[data-k="8"]').click();
+  assert.equal(w.eval('lyLines[8].t'),14.5);
+});
+
 test('letras: uma letra sem tempos pode ganhar tempos a tocar em cada linha',async()=>{
   const w=boot({store:{drive3:LIB},fetch:async u=>/lrclib/.test(u)?{ok:true,status:200,json:async()=>[{id:6,artistName:'Ana Moura',trackName:'Desfado',duration:200,plainLyrics:'A\nB\nC'}]}:Promise.reject(new TypeError('x'))});
   w.Element.prototype.scrollIntoView=()=>{};Object.defineProperty(w.HTMLMediaElement.prototype,'duration',{get:()=>200,configurable:true});

@@ -4,7 +4,7 @@ Leitor de música para iPhone (e computador) que toca as músicas de uma pasta d
 
 **Abrir:** https://sense01.github.io/Musica/
 
-Versão atual: **55**
+Versão atual: **56**
 
 ---
 
@@ -71,7 +71,7 @@ As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com inter
   - Do lrclib só aceita a letra com o mesmo título (sem «(Official Audio)», «(Ao Vivo)», hashtags…) e o mesmo artista. Os tempos só se usam se a duração coincidir (±3 s); se for de outra versão, a letra aparece sem tempos. Sem artista no nome do ficheiro, só aceita com a mesma duração.
   - Se a música ainda está a descarregar, espera pela duração (até 20 s) antes de procurar.
   - **⏱ Acertar tempos** (botão em baixo, na letra): com a música a tocar, tocar numa linha dá-lhe o segundo atual. A primeira linha acertada desloca a letra toda (corrige uma introdução a mais); uma segunda, mais à frente, acerta também a velocidade: os tempos entre as duas e depois delas esticam ou encolhem na mesma proporção (letra de uma versão mais rápida ou mais lenta). Tocar no tempo à esquerda deixa escrever um tempo exato (ex.: `1:23,4`). Também dá para criar tempos numa letra que não os tinha. Os tempos ficam guardados por música; «Repor original» volta aos do lrclib.
-  - Com a letra aberta, a linha atual segue a música a cada fotograma (o `timeupdate` do iPhone só chega 2–4 vezes por segundo).
+  - **Relógio próprio da letra:** lê a posição do leitor quando a música arranca, pára, muda de velocidade ou salta (botões, barra, ecrã bloqueado), e no resto do tempo conta pelo relógio do aparelho, a cada fotograma. Diferenças pequenas (até 1 s) corrigem-se aos poucos; um salto maior sem aviso do leitor é ignorado se passar em menos de 6 s. Assim a letra não salta várias linhas de uma vez quando o iPhone se engana na posição, e os tempos acertados à mão usam o mesmo relógio. Os saltos ficam no «Registo de falhas de reprodução».
   - No fim da letra, «Letra errada? Procurar outra» passa à seguinte que condiz; as letras marcadas como erradas ficam guardadas e não voltam a aparecer.
 - **Transferir** a música para o aparelho.
 - Atalhos de teclado no computador: Espaço (tocar/pausa), ← → (10 s), Enter, Esc.
