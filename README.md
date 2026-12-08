@@ -4,7 +4,7 @@ Leitor de música para iPhone (e computador) que toca as músicas de uma pasta d
 
 **Abrir:** https://sense01.github.io/Musica/
 
-Versão atual: **50**
+Versão atual: **51**
 
 ---
 
@@ -52,7 +52,7 @@ As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com inter
 ### Artistas
 - **Página de cada artista** com todas as músicas onde o nome aparece: a solo, em colaboração («A, B», «A x B») e em participações no título («feat.», «part.», «com»).
 - Duplas como «Felipe & Rodrigo» ficam juntas; «A & B» só é separado se um deles também tiver músicas a solo.
-- **Fotos dos artistas** (Deezer); sem foto, usa a capa de uma música do artista.
+- **Fotos dos artistas** (Deezer); sem foto, usa a capa de uma música do artista. Enquanto a foto não chega mostra só um fundo de cor com uma nota, para a imagem não trocar duas vezes; depois entra com um fade.
 - **Tocar tudo** e **Aleatório**; contagem de músicas e de colaborações.
 - O **nome do artista é clicável** no leitor; o menu ⋯ de cada música tem «Ver …» para cada artista.
 
@@ -65,7 +65,7 @@ As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com inter
 ### Leitor
 - Mini-leitor, leitor em ecrã inteiro (fecha com a seta ou arrastando para baixo) e barra de cima no computador.
 - Aleatório, repetir (uma música / tudo), temporizador de sono (15–60 min ou no fim da música), velocidade (0,75×–2×), AirPlay.
-- **Ecrã bloqueado, Centro de Controlo, CarPlay e botões do volante:** título, artista, capa e controlos (através do Media Session do iPhone).
+- **Ecrã bloqueado, Centro de Controlo, CarPlay e botões do volante:** título, artista, capa e os botões ⏮ ⏯ ⏭ (música anterior, tocar/pausa, seguinte) e a barra para avançar (através do Media Session do iPhone).
 - **Letras** sincronizadas: ficheiro `.lrc` no Drive, depois lrclib.net, depois as etiquetas do ficheiro. Tocar numa linha salta para esse momento.
 - **Transferir** a música para o aparelho.
 - Atalhos de teclado no computador: Espaço (tocar/pausa), ← → (10 s), Enter, Esc.

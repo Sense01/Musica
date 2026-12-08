@@ -103,6 +103,8 @@ h2{font-size:20px;font-weight:700;margin:26px 0 12px}
 .ring path{fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}.ring .tr{opacity:.22}.ring .wv{stroke:var(--ac)}
 #rep.one::after,#rep2.one::after{content:"1";position:absolute;right:-5px;top:-5px;width:13px;height:13px;border-radius:50%;background:var(--ac);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .hasart svg{display:none}
+.av.apin{animation:apin .45s cubic-bezier(.2,0,0,1)}@keyframes apin{from{opacity:.25;transform:scale(.94)}}
+@media (prefers-reduced-motion:reduce){.av.apin{animation:none}}
 #ly{max-width:640px;margin:0 auto;padding-bottom:30vh}
 .ln{font-size:clamp(22px,4vw,30px);font-weight:700;line-height:1.35;margin:14px 0;color:var(--tx2);opacity:.5;transition:opacity .25s,color .25s,transform .25s;cursor:pointer;transform-origin:left}
 .ln.on{color:var(--tx);opacity:1;transform:scale(1.03)}
@@ -275,7 +277,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area
 </div>
 <script>
 // versão da app (o resumo das novidades e o ecrã de arranque usam-na)
-const APPV=50;
+const APPV=51;
 // Ecrã de arranque: completo na primeira abertura e depois de cada atualização; curto (~0,8 s) nas outras.
 // Sai quando a app estiver pronta (splashReady), com um mínimo por versão e um máximo de segurança de 5 s.
 (function(){var sp=document.getElementById('splash');if(!sp)return;
@@ -434,7 +436,7 @@ let driveCool=0;const driveOk=()=>Date.now()>driveCool;
 let dlJob=null;const SIL='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
 // músicas guardadas no aparelho (até 100): tocam sem pedir nada ao Drive
 // Resumo da última atualização: aparece uma vez depois de atualizar, só com as novidades desta versão (mesmo que se salte várias)
-const NEWS=['Ao abrir a app, o ícone voa mais suavemente para a capa da música no mini-leitor e funde-se com ela.'];
+const NEWS=['No ecrã bloqueado e no Centro de Controlo, os botões passam a ser música anterior e seguinte (em vez de ±10 s).','As fotos dos artistas aparecem uma só vez, com um fade, em vez de mostrarem primeiro a capa de uma música e depois trocarem.'];
 function showNews(){const seen=st.get('seenVer',0);if(seen>=APPV||$('#news'))return;
   if($('#splash')){setTimeout(showNews,300);return}  // espera que o ecrã de arranque saia
   if(!seen&&!localStorage.getItem('cfg')){st.set('seenVer',APPV);return}  // instalação nova: não há novidades a mostrar
@@ -477,7 +479,10 @@ const credits=x=>songCred.get(x.id)||[];
 let apics=st.get('apics',{}),apQ=[],apRun=false,sv3=0;
 const saveApics=()=>{clearTimeout(sv3);sv3=setTimeout(()=>st.set('apics',apics),1500)};
 const apOk=u=>!!safeUrl(u)&&!/\/images\/artist\/\//.test(u);  // o Deezer devolve «/artist//» quando não tem foto
-function artPic(e){const u=apics[norm(e.name)];if(u)return u;const x=e.songs.find(y=>cov(y));return x?cov(x):''}
+const songPic=e=>{const x=e&&e.songs.find(y=>cov(y));return x?cov(x):''};
+const willLook=k=>cfg.covers!==false&&k!=='sem artista'&&apics[k]===undefined;
+// enquanto a foto do artista não chega, não mostra a capa de uma música: senão a imagem trocava duas vezes
+function artPic(e){const k=norm(e.name),u=apics[k];if(u)return u;return willLook(k)?'':songPic(e)}
 const avatar=(e,cls)=>{const p=artPic(e);needPic(e);return`<div class="art av${cls?' '+cls:''}${p?' hasart':''}" data-ak="${esc(norm(e.name))}" style="background:${p?`url('${p}') center/cover`:bg(e.name)}"><svg><use href="#i-note"/></svg></div>`};
 function needPic(e){const k=norm(e.name);if(cfg.covers===false||k==='sem artista'||apics[k]!==undefined||apQ.includes(e.name))return;apQ.push(e.name);setTimeout(runPics,0)}
 async function runPics(){if(apRun)return;apRun=true;
@@ -489,10 +494,13 @@ async function runPics(){if(apRun)return;apRun=true;
         const qk=norm(q),L=d.data||[],m=L.find(a=>norm(a.name)===qk)||L.find(a=>{const an=norm(a.name);return an&&(an.includes(qk)||qk.includes(an))&&Math.abs(an.length-qk.length)<=3});
         u=m&&[m.picture_big,m.picture_medium].find(apOk)||'';if(u)break}
       if(u==null){await new Promise(r=>setTimeout(r,3000));continue}  // sem ligação: fica para outra vez
-      apics[k]=u;saveApics();if(u)paintArtist(k);
+      apics[k]=u;saveApics();paintArtist(k);
       await new Promise(r=>setTimeout(r,250))}}
   finally{apRun=false}}
-function paintArtist(k){const u=safeUrl(apics[k]);if(!u)return;$$('[data-ak]').forEach(e=>{if(e.dataset.ak===k){e.style.background=`url('${u}') center/cover`;e.classList.add('hasart')}})}
+// pinta só depois de a imagem estar descarregada, e entra com um fade (sem foto: capa de uma música do artista)
+function paintArtist(k){const fb=()=>songPic(artIdx.get(k)),u=safeUrl(apics[k])||fb();if(!u)return;
+  const go=v=>{if(!v)return;$$('[data-ak]').forEach(e=>{if(e.dataset.ak===k&&!e.classList.contains('hasart')){e.style.background=`url('${v}') center/cover`;e.classList.add('hasart','apin')}})};
+  const im=new Image();im.src=u;if(im.decode)im.decode().then(()=>go(u),()=>go(u===fb()?'':fb()));else go(u)}
 const artistRow=e=>`<button class="row" data-v="artist" data-g="${esc(e.name)}">${avatar(e)}<div class="meta"><b>${esc(e.name)}</b><span>${e.songs.length} ${e.songs.length===1?'música':'músicas'}</span></div></button>`;
 let srchQ='',srchArt='',prevV='';
 
@@ -618,7 +626,7 @@ function render(){
     <button class="btn alt" id="rc" style="justify-self:start">Voltar a procurar capas em falta</button><small id="cvs"></small>
     <label style="margin-top:14px">Registo de falhas de reprodução</label><small id="plog" style="white-space:pre-wrap">${esc(plogs.join('\n'))||'Sem falhas registadas.'}</small>
     ${manual.length?'<button class="btn alt" id="cl">Remover músicas avulsas</button>':''}
-    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 50 · ícone funde-se com a capa</small></div>`;
+    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 51 · ⏮ ⏭ no ecrã bloqueado</small></div>`;
     updCovStat();
     $('#carAuto').onchange=e=>{cfg.carAuto=e.target.checked;st.set('cfg',cfg);if(cfg.carAuto){startCarWatch();toast('Modo carro automático ligado')}else{stopCarWatch();toast('Modo carro automático desligado')}};
     $('#cv').onchange=e=>{cfg.covers=e.target.checked;st.set('cfg',cfg);if(cfg.covers)loadCovers()};
@@ -1139,7 +1147,8 @@ function media(){if(!('mediaSession'in navigator)||!cur)return;
   navigator.mediaSession.setActionHandler('play',()=>{if(dlJob){wantPlay=true;ui()}else if(au.paused)toggle();else tryPlay()});navigator.mediaSession.setActionHandler('pause',()=>{if(waitNet)waitNet.stop();wantPlay=false;au.pause()});
   navigator.mediaSession.setActionHandler('nexttrack',()=>nav(1));navigator.mediaSession.setActionHandler('previoustrack',()=>nav(-1));
   const h=(n,f)=>{try{navigator.mediaSession.setActionHandler(n,f)}catch{}};
-  h('seekbackward',d=>skip(-(d.seekOffset||10)));h('seekforward',d=>skip(d.seekOffset||10));
+  // sem «±10 s»: assim o iPhone mostra ⏮ ⏭ no ecrã bloqueado; a barra continua a deixar avançar
+  h('seekbackward',null);h('seekforward',null);h('seekto',d=>{if(au.duration&&d.seekTime!=null)au.currentTime=Math.max(0,Math.min(au.duration,d.seekTime))});
   h('seekto',d=>{if(au.duration&&d.seekTime!=null)au.currentTime=d.seekTime})}
 
 au.onplay=au.onpause=ui;

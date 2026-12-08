@@ -192,6 +192,34 @@ test('fotos dos artistas: vêm do Deezer; sem foto, usa a capa de uma música',a
   assert.ok(!/onerror/.test(w.document.querySelector('#c').innerHTML));
 });
 
+test('fotos dos artistas: enquanto a foto não chega não mostra a capa de uma música (não troca duas vezes)',async()=>{
+  let answer=null;
+  const w=boot({store:{drive3:LIB,covers:{'id:id000000000000006':'https://dz/desfado.jpg'}},
+    deezer:(q,p)=>{if(!/artist/.test(p))return[];if(q==='Ana Moura'){answer=true;return[{name:'Ana Moura',picture_big:'https://dz/ana.jpg'}]}return[]}});
+  w.eval("go('artists')");
+  const bgOf=k=>w.document.querySelector('[data-ak="'+k+'"]').getAttribute('style');
+  assert.ok(!/desfado/.test(bgOf('ana moura')));  // ainda à espera: só o fundo de cor
+  assert.ok(!w.document.querySelector('[data-ak="ana moura"]').classList.contains('hasart'));
+  await wait(600);assert.ok(answer);
+  const av=w.document.querySelector('[data-ak="ana moura"]');
+  assert.ok(av.classList.contains('hasart')&&av.classList.contains('apin'));  // a foto entra com fade
+  assert.ok(!/desfado/.test(bgOf('ana moura')));  // nunca passou pela capa da música
+  w.eval("render()");assert.match(bgOf('ana moura'),/dz\/ana\.jpg/);
+});
+
+test('ecrã bloqueado: botões de música anterior e seguinte, sem ±10 s',async()=>{
+  const hs={};
+  const w=boot({store:{drive3:LIB},setup:w=>{
+    w.MediaMetadata=function(o){Object.assign(this,o)};
+    Object.defineProperty(w.navigator,'mediaSession',{value:{setActionHandler:(n,f)=>{hs[n]=f},setPositionState(){}},configurable:true})}});
+  w.eval("play(0,songs)");await wait(50);
+  assert.equal(typeof hs.nexttrack,'function');assert.equal(typeof hs.previoustrack,'function');
+  assert.equal(hs.seekbackward,null);assert.equal(hs.seekforward,null);
+  assert.equal(typeof hs.seekto,'function');
+  const qi=w.eval('qi');hs.nexttrack();assert.equal(w.eval('qi'),qi+1);
+  hs.previoustrack();assert.equal(w.eval('qi'),qi);
+});
+
 test('definições: o botão copia o prompt de downloads exatamente',async()=>{
   const w=boot();let copied=null;
   Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async t=>{copied=t}},configurable:true});
