@@ -706,6 +706,22 @@ test('resumo de novidades: vindo da v37 mostra só as desta versão; deslizar pa
   assert.equal(w2.document.querySelector('#news'),null);                 // já visto: não volta a aparecer
 });
 
+test('cópia de segurança: guarda favoritos e tempos de letra, deixa as caches de fora e repõe',async()=>{
+  const w=boot({store:{cfg:{key:'KEY'},favs:['a'],lyEdit:{x:[{t:1,s:'l'}]},covers:{c:'u'},sptok:'segredo'}});await wait(60);
+  const b=JSON.parse(JSON.stringify(w.eval('backupData()')));
+  assert.equal(b.app,'Drums');assert.equal(b.data.favs,'["a"]');assert.ok(b.data.lyEdit);assert.ok(b.data.cfg);
+  assert.equal(b.data.covers,undefined);assert.equal(b.data.sptok,undefined);
+  w.localStorage.clear();
+  assert.equal(w.eval('restoreData')({app:'Outra',data:{favs:'[]'}}),false);
+  assert.equal(w.eval('restoreData')(b),true);
+  assert.equal(w.localStorage.getItem('favs'),'["a"]');assert.equal(w.localStorage.getItem('covers'),null);
+});
+
+test('manifesto tem id próprio, para o iPhone não confundir a Drums com outras apps web',()=>{
+  const m=JSON.parse(fs.readFileSync(path.join(__dirname,'..','manifest.webmanifest'),'utf8'));
+  assert.equal(m.id,'/Musica/');
+});
+
 test('resumo de novidades: numa instalação nova não aparece',async()=>{
   const w=boot();await wait(60);
   assert.equal(w.document.querySelector('#news'),null);

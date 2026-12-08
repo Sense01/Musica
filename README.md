@@ -4,7 +4,7 @@ Leitor de música para iPhone (e computador) que toca as músicas de uma pasta d
 
 **Abrir:** https://sense01.github.io/Musica/
 
-Versão atual: **59**
+Versão atual: **60**
 
 ---
 
@@ -65,7 +65,8 @@ As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com inter
 ### Leitor
 - Mini-leitor, leitor em ecrã inteiro (fecha com a seta ou arrastando para baixo) e barra de cima no computador.
 - Aleatório, repetir (uma música / tudo), temporizador de sono (15–60 min ou no fim da música), velocidade (0,75×–2×), AirPlay.
-- **Ecrã bloqueado, Centro de Controlo, CarPlay e botões do volante:** título, artista, capa e os botões ⏮ ⏯ ⏭ (música anterior, tocar/pausa, seguinte) e a barra para avançar (através do Media Session do iPhone).
+- **Cópia de segurança (Definições):** «Guardar cópia» cria um ficheiro com as definições, favoritos, playlists, histórico e tempos de letra acertados (no iPhone abre a folha de partilha, para guardar em Ficheiros); «Repor cópia» lê esse ficheiro e reabre a app. As caches (capas, fotos, letras, lista do Drive) ficam de fora e voltam a ser buscadas.
+- **Ecrã bloqueado, Centro de Controlo, CarPlay e botões do volante:** título, artista, capa e os botões ⏮ ⏯ ⏭ (música anterior, tocar/pausa, seguinte) e a barra para avançar (através do Media Session do iPhone). A app tem um identificador próprio no manifesto (`id`), para que tocar na música no ecrã bloqueado abra a Drums e não outra app web do ecrã principal (só vale para instalações feitas a partir da versão 60: guarda uma cópia, remove a app do ecrã principal, volta a adicioná-la pelo Safari e repõe a cópia).
 - **Letras** sincronizadas: ficheiro `.lrc` no Drive, depois lrclib.net, depois as etiquetas do ficheiro. Tocar numa linha salta para esse momento.
   - Rejeita versões com outros tempos: «sped up», «slowed», «nightcore», «remix», «ao vivo», «acústico», «karaoke»… (salvo se o próprio ficheiro também o for). Sem saber ainda a duração da música, não usa tempos; quando a duração chega, volta a procurar.
   - Do lrclib só aceita a letra com o mesmo título (sem «(Official Audio)», «(Ao Vivo)», hashtags…) e o mesmo artista. Os tempos só se usam se a duração coincidir (±3 s); se for de outra versão, a letra aparece sem tempos. Sem artista no nome do ficheiro, só aceita com a mesma duração.

@@ -8,7 +8,7 @@
 <link rel="icon" href="favicon.ico?v=4" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=4">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
-<link rel="manifest" href="manifest.webmanifest?v=4">
+<link rel="manifest" href="manifest.webmanifest?v=5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Drums">
@@ -308,7 +308,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area
 </div>
 <script>
 // versão da app (o resumo das novidades e o ecrã de arranque usam-na)
-const APPV=59;
+const APPV=60;
 // Ecrã de arranque: completo na primeira abertura e depois de cada atualização; curto (~0,8 s) nas outras.
 // Sai quando a app estiver pronta (splashReady), com um mínimo por versão e um máximo de segurança de 5 s.
 (function(){var sp=document.getElementById('splash');if(!sp)return;
@@ -447,6 +447,20 @@ const APPV=59;
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const st={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+// Cópia de segurança: guarda as preferências, favoritos, playlists, histórico e tempos de letra acertados num ficheiro.
+// Ficam de fora as caches (capas, fotos, letras, lista do Drive), que se voltam a buscar, e os tokens de sessão.
+const BK_SKIP=new Set(['covers','apics','lrc','meta','drive3','plog','sptok','spPend','spVer','covVer']);
+function backupData(){const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!BK_SKIP.has(k))data[k]=localStorage.getItem(k)}return{app:'Drums',v:APPV,when:new Date().toISOString(),data}}
+function restoreData(o){if(!o||o.app!=='Drums'||!o.data||typeof o.data!=='object')return false;
+  for(const[k,v]of Object.entries(o.data))if(typeof v==='string'&&!BK_SKIP.has(k))try{localStorage.setItem(k,v)}catch{}
+  return true}
+async function saveBackup(){const name='drums-copia-'+new Date().toISOString().slice(0,10)+'.json',txt=JSON.stringify(backupData());
+  try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+function loadBackup(){const i=document.createElement('input');i.type='file';i.accept='application/json,.json';
+  i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;f.text().then(t=>{let o;try{o=JSON.parse(t)}catch{}
+    if(!restoreData(o)){toast('Este ficheiro não é uma cópia da Drums');return}
+    toast('Cópia reposta. A reabrir…');setTimeout(()=>location.reload(),900)})};i.click()}
 let cfg=st.get('cfg',{key:'',folder:''}),manual=st.get('manual',[]),favs=new Set(st.get('favs',[]));
 let lrc=st.get('lrc',{}),lyCache={},lyLines=[],lyIdx=-1,meta=st.get('meta',{}),covers=st.get('covers',{}),covUrl={},bad=new Set(),sleepT=0,sleepEnd=false,sortBy=st.get('sort','nome'),pls=st.get('pls',[]),hist=st.get('hist',[]),arg='',base=[],drive=st.get('drive3',[]),songs=[],queue=[],qi=-1,shuffle=false,repeat=0,view='home',cur=null,msg='';
 const au=$('#au');
@@ -467,7 +481,7 @@ let driveCool=0;const driveOk=()=>Date.now()>driveCool;
 let dlJob=null;const SIL='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
 // músicas guardadas no aparelho (até 100): tocam sem pedir nada ao Drive
 // Resumo da última atualização: aparece uma vez depois de atualizar, só com as novidades desta versão (mesmo que se salte várias)
-const NEWS=['Enquanto vês as novidades, o contorno do ecrã brilha com os vermelhos da app, a rodar devagar.','Por baixo de «Desliza para fechar» há uma luz que acende quando puxas o cartão.'];
+const NEWS=['Nova cópia de segurança nas Definições: guarda num ficheiro as definições, favoritos, playlists, histórico e os tempos de letra acertados, e repõe-nos depois.','A Drums passa a ter uma identidade própria no iPhone, para que tocar na capa no ecrã bloqueado abra a Drums e não outra app web. Para valer: guarda uma cópia, remove a Drums do ecrã principal, volta a adicioná-la pelo Safari e repõe a cópia.'];
 function showNews(){const seen=st.get('seenVer',0);if(seen>=APPV||$('#news'))return;
   if($('#splash')){setTimeout(showNews,300);return}  // espera que o ecrã de arranque saia
   if(!seen&&!localStorage.getItem('cfg')){st.set('seenVer',APPV);return}  // instalação nova: não há novidades a mostrar
@@ -659,7 +673,9 @@ function render(){
     <button class="btn alt" id="rc" style="justify-self:start">Voltar a procurar capas em falta</button><small id="cvs"></small>
     <label style="margin-top:14px">Registo de falhas de reprodução</label><small id="plog" style="white-space:pre-wrap">${esc(plogs.join('\n'))||'Sem falhas registadas.'}</small>
     ${manual.length?'<button class="btn alt" id="cl">Remover músicas avulsas</button>':''}
-    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 59 · contorno do ecrã a brilhar</small></div>`;
+    <label style="margin-top:22px">Cópia de segurança</label><small>Guarda num ficheiro as definições, favoritos, playlists, histórico e os tempos de letra que acertaste. Útil antes de remover a app do ecrã principal: o iPhone apaga estes dados.</small>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn alt" id="bks">Guardar cópia</button><button class="btn alt" id="bkl">Repor cópia</button></div>
+    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 60 · cópia de segurança e identidade própria</small></div>`;
     updCovStat();
     $('#carAuto').onchange=e=>{cfg.carAuto=e.target.checked;st.set('cfg',cfg);if(cfg.carAuto){startCarWatch();toast('Modo carro automático ligado')}else{stopCarWatch();toast('Modo carro automático desligado')}};
     $('#cv').onchange=e=>{cfg.covers=e.target.checked;st.set('cfg',cfg);if(cfg.covers)loadCovers()};
@@ -668,6 +684,7 @@ function render(){
     $('#tg').onchange=e=>{cfg.tags=e.target.checked;st.set('cfg',cfg);if(cfg.tags)loadTags()};
     $('#sv').onclick=()=>{cfg={...cfg,key:$('#k').value.trim(),folder:fid($('#f').value)};st.set('cfg',cfg);sync()};
     if($('#cl'))$('#cl').onclick=()=>{manual=[];st.set('manual',manual);build();msg='';render()};
+    $('#bks').onclick=()=>saveBackup();$('#bkl').onclick=loadBackup;
     $('#cp').onclick=()=>copyText(YT_PROMPT).then(ok=>toast(ok?'Prompt copiado':'Não foi possível copiar'))}
 }
 
