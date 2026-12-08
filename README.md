@@ -4,7 +4,7 @@ Leitor de música para iPhone (e computador) que toca as músicas de uma pasta d
 
 **Abrir:** https://sense01.github.io/Musica/
 
-Versão atual: **52**
+Versão atual: **53**
 
 ---
 
@@ -69,6 +69,8 @@ As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com inter
 - **Letras** sincronizadas: ficheiro `.lrc` no Drive, depois lrclib.net, depois as etiquetas do ficheiro. Tocar numa linha salta para esse momento.
   - Do lrclib só aceita a letra com o mesmo título (sem «(Official Audio)», «(Ao Vivo)», hashtags…) e o mesmo artista. Os tempos só se usam se a duração coincidir (±3 s); se for de outra versão, a letra aparece sem tempos. Sem artista no nome do ficheiro, só aceita com a mesma duração.
   - Se a música ainda está a descarregar, espera pela duração (até 20 s) antes de procurar.
+  - **Acertar o tempo:** as músicas descarregadas do YouTube trazem às vezes uma introdução ou silêncio a mais. Tocar sem largar na linha que se está a ouvir acerta a letra a esse momento; os botões −0,5 / +0,5 em baixo acertam aos meios segundos e tocar no valor repõe. O acerto fica guardado por música.
+  - Com a letra aberta, a linha atual segue a música a cada fotograma (o `timeupdate` do iPhone só chega 2–4 vezes por segundo).
   - No fim da letra, «Letra errada? Procurar outra» passa à seguinte que condiz; as letras marcadas como erradas ficam guardadas e não voltam a aparecer.
 - **Transferir** a música para o aparelho.
 - Atalhos de teclado no computador: Espaço (tocar/pausa), ← → (10 s), Enter, Esc.

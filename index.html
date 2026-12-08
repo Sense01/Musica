@@ -107,6 +107,10 @@ h2{font-size:20px;font-weight:700;margin:26px 0 12px}
 @media (prefers-reduced-motion:reduce){.av.apin{animation:none}}
 #ly{max-width:640px;margin:0 auto;padding-bottom:30vh}
 .lyf{margin-top:28px;display:grid;gap:10px;justify-items:start;color:var(--tx2)}.lyf .btn{margin:0}
+.lyo{position:sticky;bottom:12px;margin:24px auto 0;width:max-content;display:flex;align-items:center;gap:2px;padding:4px;border-radius:99px;background:color-mix(in srgb,var(--bg2) 97%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 4px 18px #0004;z-index:2}
+.lyo button{border:0;background:none;color:var(--tx);font:600 14px/1 inherit;padding:10px 14px;border-radius:99px;cursor:pointer}.lyo button:active{background:var(--bg3,#8883)}
+.lyo span{min-width:64px;text-align:center;font:600 13px/1 inherit;color:var(--tx2);font-variant-numeric:tabular-nums;cursor:pointer}
+.ln{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .ln{font-size:clamp(22px,4vw,30px);font-weight:700;line-height:1.35;margin:14px 0;color:var(--tx2);opacity:.5;transition:opacity .25s,color .25s,transform .25s;cursor:pointer;transform-origin:left}
 .ln.on{color:var(--tx);opacity:1;transform:scale(1.03)}
 .chips{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
@@ -278,7 +282,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area
 </div>
 <script>
 // versão da app (o resumo das novidades e o ecrã de arranque usam-na)
-const APPV=52;
+const APPV=53;
 // Ecrã de arranque: completo na primeira abertura e depois de cada atualização; curto (~0,8 s) nas outras.
 // Sai quando a app estiver pronta (splashReady), com um mínimo por versão e um máximo de segurança de 5 s.
 (function(){var sp=document.getElementById('splash');if(!sp)return;
@@ -437,7 +441,7 @@ let driveCool=0;const driveOk=()=>Date.now()>driveCool;
 let dlJob=null;const SIL='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
 // músicas guardadas no aparelho (até 100): tocam sem pedir nada ao Drive
 // Resumo da última atualização: aparece uma vez depois de atualizar, só com as novidades desta versão (mesmo que se salte várias)
-const NEWS=['As letras online só aparecem se forem mesmo da música que está a tocar: mesmo título, mesmo artista e mesma duração.','Se a letra for de outra versão (ao vivo, edição de rádio…), aparece sem tempos em vez de ficar dessincronizada.','Letra errada? No fim da letra há um botão para procurar outra; a errada não volta a aparecer.'];
+const NEWS=['Letra fora de tempo? Toca sem largar na linha que estás a ouvir e a letra acerta-se a essa música.','Também podes acertar aos meios segundos nos botões −0,5 / +0,5 em baixo; o acerto fica guardado para cada música.','A linha atual acompanha a música de forma mais precisa.'];
 function showNews(){const seen=st.get('seenVer',0);if(seen>=APPV||$('#news'))return;
   if($('#splash')){setTimeout(showNews,300);return}  // espera que o ecrã de arranque saia
   if(!seen&&!localStorage.getItem('cfg')){st.set('seenVer',APPV);return}  // instalação nova: não há novidades a mostrar
@@ -627,7 +631,7 @@ function render(){
     <button class="btn alt" id="rc" style="justify-self:start">Voltar a procurar capas em falta</button><small id="cvs"></small>
     <label style="margin-top:14px">Registo de falhas de reprodução</label><small id="plog" style="white-space:pre-wrap">${esc(plogs.join('\n'))||'Sem falhas registadas.'}</small>
     ${manual.length?'<button class="btn alt" id="cl">Remover músicas avulsas</button>':''}
-    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 52 · letras que condizem com a música</small></div>`;
+    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 53 · acertar o tempo da letra</small></div>`;
     updCovStat();
     $('#carAuto').onchange=e=>{cfg.carAuto=e.target.checked;st.set('cfg',cfg);if(cfg.carAuto){startCarWatch();toast('Modo carro automático ligado')}else{stopCarWatch();toast('Modo carro automático desligado')}};
     $('#cv').onchange=e=>{cfg.covers=e.target.checked;st.set('cfg',cfg);if(cfg.covers)loadCovers()};
@@ -1031,14 +1035,34 @@ async function loadLyrics(){const x=cur,ly=$('#ly');if(!ly)return;lyLines=[];lyI
   const again=o&&o.id!=null?'<button class="btn alt" id="lyBad">Letra errada? Procurar outra</button>':'';
   if(!o){$('#ly').innerHTML='<div class="empty">'+(lyRetry.has(x.id)?'Não encontrei outra letra para «'+esc(x.title)+'».':'Não encontrei a letra de «'+esc(x.title)+'».')+'<br>Podes pôr na pasta do Drive um ficheiro <b>'+esc(x.fn||x.title)+'.lrc</b> com o mesmo nome do áudio.</div>';return}
   lyLines=parseLrc(o.t);
+  const timed=lyLines.length&&lyLines[0].t!=null;
   $('#ly').innerHTML=(lyLines.length?lyLines.map(l=>'<p class="ln" data-t="'+(l.t==null?'':l.t)+'">'+(esc(l.s)||'&nbsp;')+'</p>').join(''):'<div class="empty">A letra está vazia.</div>')
-    +(o.note||again?'<div class="lyf">'+(o.note?'<small>'+esc(o.note)+'</small>':'')+again+'</div>':'');
+    +(o.note||again||timed?'<div class="lyf">'+(timed?'<small>Fora de tempo? Toca sem largar na linha que estás a ouvir, ou acerta aqui:</small>':'')+(o.note?'<small>'+esc(o.note)+'</small>':'')+again+'</div>':'')
+    +(timed?'<div class="lyo" role="group" aria-label="Acertar a letra"><button data-lo="-.5" aria-label="Letra mais cedo">−0,5</button><span id="lyOv" title="Repor">'+fmtOff(offOf(x))+'</span><button data-lo=".5" aria-label="Letra mais tarde">+0,5</button></div>':'');
+  $$('#ly [data-lo]').forEach(b=>b.onclick=e=>{e.stopPropagation();setOff(offOf(cur)+ +b.dataset.lo)});
+  const ov=$('#lyOv');if(ov)ov.onclick=e=>{e.stopPropagation();setOff(0)};lyGo();
   const b=$('#lyBad');if(b)b.onclick=()=>{if(o.id!=null){lyBad.add(o.id);st.set('lyBad',[...lyBad].slice(-300))}lyRetry.add(x.id);delete lyCache[x.id];loadLyrics()};
   lyTick()}
 const lyRetry=new Set();
+// desvio da letra, por música (segundos; positivo = a letra entra mais tarde)
+let lyOff=st.get('lyOff',{}),lyRaf=0;
+const offOf=x=>x&&+lyOff[x.id]||0;
+const fmtOff=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1).replace('.',',')+' s';
+function setOff(v){if(!cur)return;v=Math.round(Math.max(-60,Math.min(60,v))*10)/10;if(v)lyOff[cur.id]=v;else delete lyOff[cur.id];st.set('lyOff',lyOff);
+  const e=$('#lyOv');if(e)e.textContent=fmtOff(v);lyIdx=-2;lyTick()}
 function lyTick(){if(view!=='lyrics'||!lyLines.length||lyLines[0].t==null)return;
-  const t=au.currentTime+.25;let i=-1;for(let k=0;k<lyLines.length;k++){if(lyLines[k].t<=t)i=k;else break}
+  const t=au.currentTime+.15-offOf(cur);let i=-1;for(let k=0;k<lyLines.length;k++){if(lyLines[k].t<=t)i=k;else break}
   if(i===lyIdx)return;lyIdx=i;$$('#ly .ln').forEach((p,k)=>p.classList.toggle('on',k===i));const e=$('#ly .ln.on');if(e)e.scrollIntoView({block:'center',behavior:'smooth'})}
+// o «timeupdate» do iPhone só chega 2–4 vezes por segundo: com a letra aberta segue a música a cada fotograma
+function lyLoop(){lyRaf=0;if(view!=='lyrics'||au.paused||!lyLines.length||lyLines[0].t==null)return;lyTick();lyRaf=requestAnimationFrame(lyLoop)}
+const lyGo=()=>{if(!lyRaf&&window.requestAnimationFrame)lyRaf=requestAnimationFrame(lyLoop)};
+au.addEventListener('playing',lyGo);
+// tocar sem largar numa linha: «esta linha é agora» — acerta o desvio da letra
+let lyHold=0,lyHeld=false;
+document.addEventListener('pointerdown',e=>{const ln=e.target.closest&&e.target.closest('#ly .ln');lyHeld=false;clearTimeout(lyHold);
+  if(!ln||ln.dataset.t===''||!cur||!au.duration)return;
+  lyHold=setTimeout(()=>{lyHeld=true;setOff(au.currentTime-+ln.dataset.t);if(navigator.vibrate)navigator.vibrate(15);toast('Letra acertada: '+fmtOff(offOf(cur)))},550)});
+['pointerup','pointercancel','pointermove'].forEach(n=>document.addEventListener(n,e=>{if(n!=='pointermove'||Math.abs(e.movementY||0)>4)clearTimeout(lyHold)}));
 // Nome(s) do artista no leitor, cada um clicável para abrir a sua página
 function artistHtml(x){const raw=x.artist==='Google Drive'?'':x.artist,low=raw.toLowerCase(),hits=[],rest=[];
   const link=n=>'<span class="al" data-art="'+esc(n)+'" role="link" tabindex="0">';
@@ -1246,7 +1270,7 @@ document.addEventListener('click',e=>{
   const al=e.target.closest('[data-art]');if(al){e.stopPropagation();shut();go('artist',al.dataset.art);return}
   const v=e.target.closest('[data-v]');if(v){if(v.dataset.v!==view)prevV=view;view=v.dataset.v;arg=v.dataset.g||'';render();$('#main').scrollTop=0;return}
   const a=e.target.closest('[data-a]');if(a){e.stopPropagation();const x=a.dataset.a;x==='play'?toggle():nav(x==='next'?1:-1);return}
-  const ln=e.target.closest('.ln');if(ln&&ln.dataset.t!==''&&au.duration){au.currentTime=+ln.dataset.t;return}
+  const ln=e.target.closest('.ln');if(ln&&ln.dataset.t!==''&&au.duration){if(lyHeld){lyHeld=false;return}au.currentTime=Math.max(0,+ln.dataset.t+offOf(cur));return}
   if(e.target.closest('[data-more]')){moreMenu();return}
   const mm=e.target.closest('[data-m]');if(mm){e.stopPropagation();const x=songs.find(y=>y.id===mm.dataset.m);if(x)songMenu(x);return}
   const d=e.target.closest('[data-d]');if(d){e.stopPropagation();const id=d.dataset.d||(cur&&cur.id);dl(songs.find(x=>x.id===id));return}

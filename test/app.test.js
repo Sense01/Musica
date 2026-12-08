@@ -246,6 +246,28 @@ test('letras: só aceita a letra da mesma música, artista e duração',async()=
   assert.match(w.document.querySelector('#ly').textContent,/Não encontrei/);  // as erradas nunca aparecem
 });
 
+test('letras: acertar o desvio com os botões e tocando sem largar numa linha',async()=>{
+  const ly=Array.from({length:10},(_,i)=>`[00:${String(i*5).padStart(2,'0')}.00]L${i}`).join('\n');
+  const w=boot({store:{drive3:LIB},fetch:async u=>/lrclib/.test(u)?{ok:true,status:200,json:async()=>[{id:5,artistName:'Ana Moura',trackName:'Desfado',duration:200,syncedLyrics:ly}]}:Promise.reject(new TypeError('x'))});
+  w.Element.prototype.scrollIntoView=()=>{};Object.defineProperty(w.HTMLMediaElement.prototype,'duration',{get:()=>200,configurable:true});
+  let ct=12;Object.defineProperty(w.HTMLMediaElement.prototype,'currentTime',{get:()=>ct,set:v=>{ct=v},configurable:true});
+  w.eval("cur=songs.find(s=>s.title==='Desfado');cur.du=200;go('lyrics')");await wait(300);
+  const on=()=>w.document.querySelector('#ly .ln.on').textContent;
+  assert.equal(on(),'L2');
+  w.document.querySelector('[data-lo=".5"]').click();w.document.querySelector('[data-lo=".5"]').click();w.document.querySelector('[data-lo=".5"]').click();
+  w.document.querySelector('[data-lo=".5"]').click();w.document.querySelector('[data-lo=".5"]').click();  // +2,5 s: a letra entra mais tarde
+  assert.equal(w.document.querySelector('#lyOv').textContent,'+2,5 s');assert.equal(on(),'L1');
+  assert.deepEqual(JSON.parse(w.localStorage.getItem('lyOff')),{[w.eval('cur.id')]:2.5});
+  w.document.querySelector('#ly .ln[data-t="25"]').click();assert.equal(ct,27.5);  // tocar numa linha salta para lá, com o desvio
+  // tocar sem largar: «esta linha é agora»
+  ct=31;const ln=w.document.querySelector('#ly .ln[data-t="20"]');
+  ln.dispatchEvent(new w.MouseEvent('pointerdown',{bubbles:true}));await wait(80);
+  ln.dispatchEvent(new w.MouseEvent('pointerup',{bubbles:true}));ln.click();
+  assert.equal(ct,31);  // não saltou
+  assert.equal(w.document.querySelector('#lyOv').textContent,'+11,0 s');assert.equal(on(),'L4');
+  w.document.querySelector('#lyOv').click();assert.equal(w.document.querySelector('#lyOv').textContent,'0,0 s');  // repor
+});
+
 test('letras: sem artista conhecido, só com a mesma duração',async()=>{
   const lib=[{id:'id000000000000099',fn:'Só o título',d:''}];
   const w=boot({store:{drive3:lib},fetch:async u=>/search/.test(u)?{ok:true,status:200,json:async()=>[{id:9,artistName:'Qualquer',trackName:'Só o título',duration:300,plainLyrics:'outra'}]}:{ok:false,status:404,json:async()=>({})}});

@@ -1,4 +1,4 @@
-const C='drums-v52';
+const C='drums-v53';
 // imagens de arranque do iPhone: cache própria que passa de versão em versão (só descarrega as que faltam). Mudar o nome se as imagens mudarem.
 const SC='drums-startup-1',IMGS=["startup/startup-1320x2868.png", "startup/startup-1206x2622.png", "startup/startup-1260x2736.png", "startup/startup-1290x2796.png", "startup/startup-1179x2556.png", "startup/startup-1284x2778.png", "startup/startup-1170x2532.png", "startup/startup-1125x2436.png", "startup/startup-1242x2688.png", "startup/startup-828x1792.png", "startup/startup-750x1334.png"];
 const FILES=['./','index.html','manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png','favicon-32.png','favicon.ico'];
