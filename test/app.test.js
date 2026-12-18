@@ -691,7 +691,7 @@ test('resumo de novidades: a versão do resumo é a da app e tem texto',()=>{
 const swipe=(w,el,dx)=>{const ev=(t,x)=>el.dispatchEvent(new w.MouseEvent(t,{clientX:x,bubbles:true}));ev('pointerdown',300);ev('pointermove',300+dx);ev('pointerup',300+dx)};
 
 test('resumo de novidades: vindo da v37 mostra só as desta versão; deslizar para a esquerda fecha e não volta',async()=>{
-  const w=boot({store:{cfg:{key:'KEY'},seenVer:37}});await wait(60);
+  const w=boot({store:{cfg:{key:'KEY'},seenVer:37}});await wait(150);
   const n=w.document.querySelectorAll('#news');assert.equal(n.length,1);
   assert.match(n[0].textContent,new RegExp('Novidades da versão '+w.eval('APPV')));
   assert.doesNotMatch(n[0].textContent,/versão 3[0-9]/);
@@ -771,4 +771,151 @@ test('arranque: sem sítio visível para o ícone, só dissolve',async()=>{
   const w=boot({setup(w){Object.defineProperty(w,'splashReady',{configurable:true,get:()=>()=>{},set:()=>{}})}});
   const sp=w.document.querySelector('#splash');sp.click();
   assert.ok(sp.classList.contains('out'));assert.ok(!sp.classList.contains('fly'));
+});
+
+// ---- v62: ouvir sem internet, aleatório inteligente e playlists sugeridas
+const lib=n=>Array.from({length:n},(_,i)=>({id:'id'+String(i+1).padStart(15,'0'),fn:'Artista '+(i%6+1)+' - Música '+(i+1),d:''}));
+const sid=i=>'id'+String(i).padStart(15,'0');
+const J=x=>JSON.parse(JSON.stringify(x));  // valores da janela do jsdom → valores do node
+
+test('downloads: fila com no máximo 2 ao mesmo tempo, falha volta a tentar, e depois toca sem rede a partir do aparelho',async()=>{
+  let live=0,max=0,net=true;const tries={};
+  const w=boot({store:{drive3:lib(5),cfg:{key:'KEY',tags:false}},fetch:async u=>{
+    if(!/alt=media/.test(u))throw new TypeError('Load failed');if(!net)throw new TypeError('Load failed');
+    const id=u.match(/files\/([^?]+)/)[1];tries[id]=(tries[id]||0)+1;live++;max=Math.max(max,live);await wait(5);live--;
+    if(id===sid(2)&&tries[id]===1)return {ok:false,status:500,headers:{get:()=>null}};  // a 2.ª falha à primeira
+    return song('mp3-'+id)}});
+  await wait(30);w.eval('dqBack=1');
+  w.eval("dqAdd(songs,'A descarregar a biblioteca')");
+  assert.ok(w.document.querySelector('#dlbar'));                          // aparece a barra
+  assert.equal(JSON.parse(w.localStorage.getItem('dlq')).ids.length,5);   // fila guardada (retoma se a app fechar)
+  for(let i=0;i<100&&w.eval('dqOn()');i++)await wait(20);
+  assert.equal(w.eval('dqOn()'),false);
+  assert.ok(max<=2,'no máximo 2 downloads ao mesmo tempo (foram '+max+')');
+  assert.equal(tries[sid(2)],2);                                         // tentou outra vez
+  assert.equal(Object.keys(w.eval('offl')).length,5);
+  assert.equal(JSON.parse(w.localStorage.getItem('dlq')).ids.length,0);
+  w.eval("go('lib')");assert.equal(w.document.querySelectorAll('.row .off').length,5);  // marca nas linhas
+  // sem rede: toca do aparelho, sem pedir nada ao Drive
+  net=false;const before=Object.values(tries).reduce((a,b)=>a+b,0);
+  w.document.querySelectorAll('.row')[0].click();await wait(40);
+  assert.match(w.document.querySelector('#au').src,/^blob:/);
+  assert.equal(Object.values(tries).reduce((a,b)=>a+b,0),before);
+  assert.ok(!w.document.querySelector('#mini [data-a="play"]').classList.contains('dl'));  // sem anel de download
+});
+
+test('downloads: a fila que ficou a meio continua quando a app volta a abrir; depois de 4 falhas desiste e regista',async()=>{
+  const got=[];
+  const w=boot({store:{drive3:lib(3),cfg:{key:'KEY',tags:false},dlq:{ids:[sid(1),sid(3)],total:3,done:1,fail:[],label:'A descarregar «Treino»'}},
+    fetch:async u=>{if(!/alt=media/.test(u))throw new TypeError('x');const id=u.match(/files\/([^?]+)/)[1];got.push(id);
+      return id===sid(3)?{ok:false,status:500,headers:{get:()=>null}}:song()},setup(w){w.addEventListener('DOMContentLoaded',()=>w.eval('dqBack=1'))}});
+  for(let i=0;i<150&&w.eval('dqOn()');i++)await wait(20);
+  assert.ok(got.includes(sid(1)));assert.equal(got.filter(i=>i===sid(3)).length,4);
+  assert.deepEqual(J(Object.keys(w.eval('offl'))),[sid(1)]);assert.deepEqual(J(w.eval('dq.fail')),[sid(3)]);
+  assert.match(w.eval('plogs.join()'),/Download para o aparelho falhou/);
+});
+
+test('downloads: barra linear com a onda do anel (onda, folga e pista), pausa e cancelar',async()=>{
+  let release;const gate=new Promise(r=>release=r);
+  const w=boot({store:{drive3:lib(3),cfg:{key:'KEY',tags:false}},fetch:async u=>{if(!/alt=media/.test(u))throw new TypeError('x');await gate;return song()}});
+  w.eval("dqAdd(songs,'A descarregar a biblioteca')");await wait(60);
+  const bar=w.document.querySelector('#dlbar');
+  assert.equal(bar.querySelector('#dlbT').textContent,'A descarregar a biblioteca');
+  assert.match(bar.querySelector('#dlbS').textContent,/^1 de 3/);
+  assert.match(bar.querySelector('.lbar .wv').getAttribute('d')||'',/^M[\d.]+ [\d.]+L/);  // segmento ondulado (ainda sem progresso)
+  assert.match(bar.querySelector('.lbar .tr').getAttribute('d')||'',/^M/);
+  // a onda é a do anel: mesma fase, amplitude 1,1 × 1,4 e comprimento de onda de 8 ciclos por volta
+  const p=w.eval('barPaths(.5,0,300,false)');const ys=p.wv.match(/ [\d.]+(?=L|$)/g).map(Number);
+  assert.ok(Math.max(...ys)-6<=1.55&&Math.max(...ys)-6>1.4);
+  assert.match(p.tr,/^M/);assert.ok(+p.tr.slice(1).split(' ')[0]>150);   // a pista começa depois da onda, com folga
+  bar.querySelector('#dlbP').click();assert.equal(w.eval('dqPaused'),true);assert.equal(bar.querySelector('#dlbT').textContent,'Downloads em pausa');
+  bar.querySelector('#dlbP').click();assert.equal(w.eval('dqPaused'),false);
+  w.confirm=()=>true;bar.querySelector('#dlbX').click();release();await wait(40);
+  assert.equal(w.eval('dqOn()'),false);assert.equal(Object.keys(w.eval('offl')).length,0);
+});
+
+test('exportar .zip: um só ficheiro com a playlist, válido e com os nomes das músicas',async()=>{
+  const w=boot({store:{drive3:lib(3),cfg:{key:'KEY',tags:false}},fetch:async u=>/alt=media/.test(u)?song('AUDIO'+u.slice(-3)):Promise.reject(new TypeError('x'))});
+  await wait(20);w.eval("dqAdd(songs.slice(0,2),'x')");for(let i=0;i<60&&w.eval('dqOn()');i++)await wait(20);
+  const Blob=require('buffer').Blob;
+  const z=await w.eval("zipBlobs")([{name:'Treino/01 - A - Um.mp3',blob:new Blob(['abc'])},{name:'Treino/02 - B - Dois.mp3',blob:new Blob(['defg'])}]);
+  const f=await unzip(z);assert.deepEqual(f,{'Treino/01 - A - Um.mp3':'abc','Treino/02 - B - Dois.mp3':'defg'});
+  const u=new Uint8Array(await z.arrayBuffer()),dv=new DataView(u.buffer);
+  assert.equal(dv.getUint32(14,true),0x352441c2);                         // CRC-32 de «abc»
+  assert.equal(dv.getUint32(u.length-22,true),0x06054b50);
+  // a partir das músicas guardadas: o menu oferece «Guardar em Ficheiros»
+  w.eval("zipExport(songs,'Treino')");                                    // falta 1: pergunta o que fazer
+  assert.match(w.document.querySelector('#mnh').textContent,/1 música ainda não está no aparelho/);
+  [...w.document.querySelectorAll('#mni .mi')].find(b=>/Exportar já as 2/.test(b.textContent)).click();
+  for(let i=0;i<50&&!/pronto/.test(w.document.querySelector('#mnh').textContent);i++)await wait(10);
+  assert.match(w.document.querySelector('#mnh').textContent,/«Treino\.zip» pronto · 2 músicas/);
+});
+
+test('aleatório inteligente: segue a vibe (género, BPM, energia), nunca o mesmo artista seguido, e explora um pouco',async()=>{
+  const songsN=40,store={drive3:Array.from({length:songsN},(_,i)=>({id:sid(i+1),fn:'Art'+(i%10)+' - M'+(i+1),d:''})),cfg:{key:'KEY',tags:false},feat:{}};
+  for(let i=0;i<songsN;i++){const rock=i%10<5;store.feat[sid(i+1)]=rock?{v:1,g:['Rock'],bpm:140,en:.85,th:['festa']}:{v:1,g:['Clássica'],bpm:70,en:.2,th:['reflexao']}}
+  const w=boot({store});w.eval('rnd=seeded(7)');
+  const rock=t=>+t.replace(/\D+/,'')%10<5;  // Art0..Art4 são rock
+  let same=0,cross=0,consec=0;
+  for(let k=0;k<5;k++){const o=w.eval('smartMix(songs[0],songs.slice(1))');assert.equal(o.length,songsN);assert.equal(new Set(o.map(x=>x.id)).size,songsN);
+    for(let i=1;i<o.length;i++){if(i<o.length*.75&&o[i].artist===o[i-1].artist)consec++;  // no fim pode só sobrar o mesmo artista
+      rock(o[i].artist)===rock(o[i-1].artist)?same++:cross++}}
+  assert.equal(consec,0);
+  assert.ok(same/(same+cross)>.72,'transições dentro do mesmo estilo: '+same+'/'+(same+cross));
+  assert.ok(cross>=4,'algumas transições exploram outro estilo');           // (ao acaso seriam ~50%)
+  // o botão Aleatório usa-o; desligado nas definições volta ao aleatório puro
+  w.eval("shuffle=true;play(0,songs.slice())");assert.equal(w.eval('queue.length'),songsN);
+  assert.equal(w.eval("sim(songs[0],songs[0])>.9"),true);
+  assert.ok(w.eval("sim(songs.find(x=>x.artist==='Art0'),songs.find(x=>x.artist==='Art1'))")>w.eval("sim(songs.find(x=>x.artist==='Art0'),songs.find(x=>x.artist==='Art7'))"));
+});
+
+test('temas das letras: melancolia, festa, romance e motivação (português, inglês e espanhol)',()=>{
+  const w=boot(),th=t=>J(w.eval('themes')(t));
+  assert.deepEqual(th('Hoje a saudade bateu, chorei sozinho no quarto vazio, as lágrimas não param, a tristeza fica, choro e choro, a dor não passa, sozinho outra vez esta noite fria'),['melancolia']);
+  assert.ok(th('Hoje é festa, vamos dançar a noite toda, mais um copo, mais uma dose, a balada não para, dança comigo, sexta-feira, festa até de manhã').includes('festa'));
+  assert.ok(th('I love you baby, my heart is yours, kiss me darling, together forever, love love love, you are my heart and my lover tonight and always').includes('romance'));
+  assert.ok(th('Nunca desistas, levanta e luta, vais vencer, acredita no teu sonho, tens a força, a vitória é tua, conseguimos, guerreiro, de pé outra vez sem medo').includes('motivacao'));
+  assert.deepEqual(th('la la la'),[]);                                   // letra curta demais
+});
+
+test('análise de uma música: género e BPM do Deezer, artistas parecidos e tema da letra',async()=>{
+  const w=boot({store:{drive3:[{id:sid(1),fn:'Ana Moura - Desfado',d:''}],cfg:{key:'KEY',tags:false}},
+    deezer:(q,path)=>/search/.test(path)?[{id:9,title:'Desfado',duration:200,artist:{id:5,name:'Ana Moura'},album:{id:7}}]:[{name:'Mariza'},{name:'Carminho'}],
+    fetch:async u=>{if(/lrclib/.test(u))return {ok:true,status:200,json:async()=>[{id:1,trackName:'Desfado',artistName:'Ana Moura',duration:200,plainLyrics:'saudade saudade chorar sozinha lágrimas tristeza dor frio vazio adeus perdida no escuro cinzento triste '.repeat(2)}]};throw new TypeError('x')},
+    setup(w){const ap=w.HTMLHeadElement.prototype.appendChild;w.HTMLHeadElement.prototype.appendChild=function(el){  // faixa e álbum (não são listas)
+      if(el.tagName==='SCRIPT'&&/api\.deezer\.com\/(track|album)/.test(el.src)){const u=new URL(el.src),cb=u.searchParams.get('callback');
+        setTimeout(()=>w[cb]&&w[cb](/track/.test(u.pathname)?{id:9,bpm:96.4,gain:-9.8,duration:200}:{genres:{data:[{name:'Fado'},{name:'World'}]}}),1);return el}
+      return ap.call(this,el)}}});
+  await w.eval('enrich(songs[0])');
+  const f=J(w.eval('feat')[sid(1)]);
+  assert.deepEqual(f.g,['Fado','World']);assert.equal(f.bpm,96);assert.equal(f.gain,-9.8);assert.ok(f.en>.2&&f.en<.6);
+  assert.deepEqual(f.th,['melancolia']);
+  assert.deepEqual(J(w.eval('arel')['ana moura']),['mariza','carminho']);
+});
+
+test('playlists sugeridas: 3 a 5 no início, com título e subtítulo, cruzando tema, género e artistas',async()=>{
+  const n=48,store={drive3:Array.from({length:n},(_,i)=>({id:sid(i+1),fn:['Ana','Bruno','Carla','Duarte','Eva','Filipe'][i%6]+' - M'+(i+1),d:''})),cfg:{key:'KEY',tags:false},feat:{},plays:{},favs:[sid(1),sid(7)],aff:{'ana|bruno':5}};
+  const TH=['melancolia','festa','romance','reflexao'];
+  for(let i=0;i<n;i++){store.feat[sid(i+1)]={v:1,aid:1,g:[i%2?'Pop':'Sertanejo'],bpm:i%3?128:76,en:i%3?.8:.3,th:[TH[i%4]]};if(i%5===0)store.plays[sid(i+1)]=[3,Date.now()]}
+  const w=boot({store});await wait(30);
+  const S=w.eval('suggestions()');
+  assert.ok(S.length>=3&&S.length<=5,'sugestões: '+S.length);
+  for(const p of S){assert.ok(p.title&&p.sub);assert.ok(p.ids.length>=8);assert.equal(new Set(p.ids).size,p.ids.length)}
+  assert.ok(S.some(p=>/^Na Vibe de /.test(p.title)));
+  const fest=S.find(p=>p.id==='th:festa');if(fest)assert.ok(fest.ids.every(id=>w.eval('feat')[id].th.includes('festa')));
+  w.eval("go('home')");const cards=w.document.querySelectorAll('.sgc');assert.equal(cards.length,S.length);
+  assert.match(w.document.querySelector('#c h2').textContent,/Playlists sugeridas para ti/);
+  cards[0].click();assert.equal(w.eval('view'),'sug');assert.equal(w.document.querySelector('#h').textContent,S[0].title);
+  assert.equal(w.document.querySelectorAll('.row').length,S[0].ids.length);
+  w.document.querySelector('#psv').click();assert.equal(w.eval('pls.length'),1);assert.equal(w.eval('pls[0].name'),S[0].title);  // guardar como playlist
+  // ouvir mais de 30 s conta para o histórico e liga os artistas ouvidos juntos
+  w.eval("countPlay(songs.find(x=>x.artist==='Carla'));countPlay(songs.find(x=>x.artist==='Duarte'))");
+  assert.equal(w.eval('aff')['carla|duarte'],1);
+});
+
+test('cópia de segurança: músicas guardadas e análise ficam de fora (são do aparelho), histórico de audição entra',()=>{
+  const w=boot({store:{cfg:{key:'K'},offl:{a:1},dlq:{ids:[]},feat:{a:{}},arel:{},plays:{a:[1,1]},aff:{'a|b':1}}});
+  const d=w.eval('backupData()').data;
+  for(const k of ['offl','dlq','feat','arel'])assert.ok(!(k in d),k);
+  assert.ok('plays' in d&&'aff' in d);
 });

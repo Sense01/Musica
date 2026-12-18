@@ -120,6 +120,25 @@ h2{font-size:20px;font-weight:700;margin:26px 0 12px}
 [data-a=play] .ring{position:absolute;left:50%;top:50%;width:1.8em;height:1.8em;margin:-.9em 0 0 -.9em;fill:none;overflow:visible;pointer-events:none;opacity:0;transform:scale(.7) rotate(-40deg);transition:opacity .25s,transform .5s cubic-bezier(.34,1.56,.64,1)}
 [data-a=play].dl .ring{opacity:1;transform:none}
 .ring path{fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}.ring .tr{opacity:.22}.ring .wv{stroke:var(--ac)}
+/* barra dos downloads: a mesma onda do anel, em linha (traço 2,8 × 1,4) */
+#dlbar{position:fixed;z-index:7;left:8px;right:8px;bottom:calc(128px + env(safe-area-inset-bottom,0px));padding:10px 12px 12px;border-radius:14px;background:var(--glass);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:0 4px 20px rgba(0,0,0,.2);opacity:0;transform:translateY(14px) scale(.98);transition:opacity .25s,transform .5s cubic-bezier(.34,1.56,.64,1)}
+#dlbar.on{opacity:1;transform:none}
+@media(min-width:861px){#dlbar{left:auto;right:20px;bottom:20px;width:360px}}
+.hasdl #main{padding-bottom:calc(220px + env(safe-area-inset-bottom,0px))}
+.dlt{display:flex;align-items:center;gap:4px}.dlt .meta{text-align:left}.dlt .meta b{font-weight:600}#dlbar .ib{font-size:16px;flex:none}
+#dlbar .lbar{display:block;width:100%;height:12px;margin-top:8px;overflow:visible}
+.lbar path{fill:none;stroke:currentColor;stroke-width:3.92;stroke-linecap:round;stroke-linejoin:round}.lbar .tr{opacity:.22}.lbar .wv{stroke:var(--ac)}
+.row .off{color:var(--ac);font-size:15px;flex:none}
+.offn{display:flex;align-items:center;gap:6px;color:var(--tx2);font-size:13px;margin:-4px 0 10px}.offn svg{color:var(--ac)}
+/* playlists sugeridas: cartões em fila horizontal */
+.sgrid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,180px);gap:16px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.sgc{text-align:left;min-width:0;scroll-snap-align:start}
+.sgc b{display:block;font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sgc span{display:block;font-size:13px;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sga{width:100%;aspect-ratio:1;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.18);position:relative;overflow:hidden;margin-bottom:8px;align-items:flex-end;justify-content:flex-start}
+.sgm{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;opacity:.55;mix-blend-mode:luminosity}.sgm i{display:block}
+.sga em{position:relative;font-style:normal;font-weight:800;font-size:17px;line-height:1.15;color:#fff;padding:12px;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+.sgsub{color:var(--tx2);font-size:14px;margin:-10px 0 14px}
 #rep.one::after,#rep2.one::after{content:"1";position:absolute;right:-5px;top:-5px;width:13px;height:13px;border-radius:50%;background:var(--ac);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .hasart svg{display:none}
 .av.apin{animation:apin .45s cubic-bezier(.2,0,0,1)}@keyframes apin{from{opacity:.25;transform:scale(.94)}}
@@ -308,7 +327,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area
 </div>
 <script>
 // versão da app (o resumo das novidades e o ecrã de arranque usam-na)
-const APPV=61;
+const APPV=62;
 // Ecrã de arranque: completo na primeira abertura e depois de cada atualização; curto (~0,8 s) nas outras.
 // Sai quando a app estiver pronta (splashReady), com um mínimo por versão e um máximo de segurança de 5 s.
 (function(){var sp=document.getElementById('splash');if(!sp)return;
@@ -360,6 +379,7 @@ const APPV=61;
 <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zm11 0a4 4 0 010 6zm0-4a8 8 0 010 14z" fill-opacity=".9"/></symbol>
 <symbol id="i-dl" viewBox="0 0 24 24"><path d="M11 3h2v9.200l3.600-3.600L18 10l-6 6-6-6 1.400-1.400L11 12.200zM5 18h14v2H5z"/></symbol>
 <symbol id="i-drum" viewBox="0 0 512 512"><g fill="none" stroke="currentColor" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"><circle cx="256" cy="372" r="100"/><circle cx="196" cy="206" r="44"/><circle cx="316" cy="206" r="44"/><path d="M40 156l112-26M472 156L360 130M206 40l100 90M306 40L206 130"/></g></symbol>
+<symbol id="i-off" viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20 10 10 0 010-20zm-1 4.500v6.300l-2.600-2.600L7 11.600l5 5 5-5-1.400-1.400-2.600 2.600V6.500z"/></symbol>
 <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 17V5l11-2v12a3 3 0 11-2-2.800V7L11 8.200V17a3 3 0 11-2-2.800z"/></symbol>
 </defs></svg>
 
@@ -449,7 +469,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const st={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 // Cópia de segurança: guarda as preferências, favoritos, playlists, histórico e tempos de letra acertados num ficheiro.
 // Ficam de fora as caches (capas, fotos, letras, lista do Drive), que se voltam a buscar, e os tokens de sessão.
-const BK_SKIP=new Set(['covers','apics','lrc','meta','drive3','plog','sptok','spPend','spVer','covVer']);
+const BK_SKIP=new Set(['covers','apics','lrc','meta','drive3','plog','sptok','spPend','spVer','covVer','offl','dlq','feat','arel']);
 function backupData(){const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!BK_SKIP.has(k))data[k]=localStorage.getItem(k)}return{app:'Drums',v:APPV,when:new Date().toISOString(),data}}
 function restoreData(o){if(!o||o.app!=='Drums'||!o.data||typeof o.data!=='object')return false;
   for(const[k,v]of Object.entries(o.data))if(typeof v==='string'&&!BK_SKIP.has(k))try{localStorage.setItem(k,v)}catch{}
@@ -481,7 +501,9 @@ let driveCool=0;const driveOk=()=>Date.now()>driveCool;
 let dlJob=null;const SIL='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
 // músicas guardadas no aparelho (até 100): tocam sem pedir nada ao Drive
 // Resumo da última atualização: aparece uma vez depois de atualizar, só com as novidades desta versão (mesmo que se salte várias)
-const NEWS=['O brilho à volta do ecrã nas novidades está mais suave e transparente.'];
+const NEWS=['Descarrega uma playlist ou a biblioteca toda para ouvir sem internet, com uma barra de progresso ondulada como a do play. «Exportar .zip» guarda uma playlist inteira na app Ficheiros de uma só vez.',
+  'Aleatório inteligente: a música seguinte tem a ver com a que está a tocar (género, ritmo e energia), sem repetir o artista seguido.',
+  'Novo no início: «Playlists sugeridas para ti», feitas a partir das tuas músicas, letras e do que mais ouves.'];
 function showNews(){const seen=st.get('seenVer',0);if(seen>=APPV||$('#news'))return;
   if($('#splash')){setTimeout(showNews,300);return}  // espera que o ecrã de arranque saia
   if(!seen&&!localStorage.getItem('cfg')){st.set('seenVer',APPV);return}  // instalação nova: não há novidades a mostrar
@@ -501,7 +523,7 @@ function showNews(){const seen=st.get('seenVer',0);if(seen>=APPV||$('#news'))ret
 try{localStorage.removeItem('acIds');if(typeof caches!=='undefined')caches.delete('drums-audio').catch(()=>{})}catch{}
 const url=s=>cfg.key?`https://www.googleapis.com/drive/v3/files/${s.id}?alt=media&key=${encodeURIComponent(cfg.key)}`:`https://drive.google.com/uc?export=download&id=${s.id}`;
 const fid=s=>{s=s.trim();let m=s.match(/\/d\/([\w-]{15,})/)||s.match(/folders\/([\w-]{15,})/)||s.match(/[?&]id=([\w-]{15,})/);return m?m[1]:s};
-function build(){songs=[...drive,...manual];songs.forEach(applyMeta);songs.sort((a,b)=>a.title.localeCompare(b.title,'pt'));buildArtists()}
+function build(){songs=[...drive,...manual];songs.forEach(applyMeta);songs.sort((a,b)=>a.title.localeCompare(b.title,'pt'));buildArtists();try{profC.clear()}catch(e){}}
 // ---- Artistas: cada música entra na página de todos os artistas que tem, incluindo participações no título
 let artIdx=new Map(),songCred=new Map();
 const credClean=t=>t.replace(/[#@]\S+/g,' ').replace(/\s+/g,' ').trim();
@@ -576,7 +598,7 @@ async function sync(silent){
 
 function rowH(s,i){const on=cur&&cur.id===s.id;
   return`<div class="row${on?' cur':''}" data-i="${i}" role="button" tabindex="0"><div class="art${hc(s)}" data-ck="${esc(ck(s))}" style="background:${artCss(s)}"><svg><use href="#i-note"/></svg></div>
-  <div class="meta"><b>${esc(s.title)}</b><span>${esc(s.artist)}</span></div><span class="dur">${s.du?fmt(s.du):''}</span>
+  <div class="meta"><b>${esc(s.title)}</b><span>${esc(s.artist)}</span></div>${offl[s.id]?offIco:''}<span class="dur">${s.du?fmt(s.du):''}</span>
   <button class="hb" data-m="${esc(s.id)}" aria-label="Mais opções">⋯</button><button class="hb${favs.has(s.id)?' on':''}" data-f="${esc(s.id)}" aria-label="Favorita"><svg><use href="#i-heart"/></svg></button></div>`}
 function list(arr){return arr.length?arr.map((s,i)=>rowH(s,i)).join(''):'<div class="empty">Nada para mostrar.</div>'}
 function empty(){return`<div class="empty">A tua biblioteca está vazia.<br>Liga a tua pasta do Google Drive para ouvir as tuas músicas.<br><button class="btn" data-v="set">Abrir definições</button></div>`}
@@ -589,9 +611,11 @@ function render(){
   const card=(x,i)=>`<button class="card" data-i="${i}"><div class="art${hc(x)}" data-ck="${esc(ck(x))}" style="background:${artCss(x)}"><svg width="40" height="40"><use href="#i-note"/></svg></div><b>${esc(x.title)}</b><span>${esc(x.artist)}</span></button>`;
   if(view==='home'){h.textContent='Ouvir agora';
     const A=hist.map(i=>songs.find(x=>x.id===i)).filter(Boolean).slice(0,12),B=[...songs].sort((p,q)=>(q.d||'').localeCompare(p.d||'')).slice(0,24);shown=[...A,...B];homeA=A;homeB=B;
-    c.innerHTML=songs.length?(A.length?'<h2 style="margin-top:0">Ouvidas recentemente</h2><div class="grid">'+A.map(card).join('')+'</div>':'')+'<h2'+(A.length?'':' style="margin-top:0"')+'>Adicionadas recentemente</h2><div class="grid">'+B.map((x,i)=>card(x,A.length+i)).join('')+'</div>':empty()}
+    const SG=songs.length?suggestions():[];
+    c.innerHTML=songs.length?(SG.length?'<h2 style="margin-top:0">Playlists sugeridas para ti</h2><div class="sgrid">'+SG.map(sugCard).join('')+'</div>':'')+(A.length?'<h2'+(SG.length?'':' style="margin-top:0"')+'>Ouvidas recentemente</h2><div class="grid">'+A.map(card).join('')+'</div>':'')+'<h2'+(A.length||SG.length?'':' style="margin-top:0"')+'>Adicionadas recentemente</h2><div class="grid">'+B.map((x,i)=>card(x,A.length+i)).join('')+'</div>':empty()}
   else if(view==='lib'){h.textContent='Músicas';shown=sorted(songs);
-    c.innerHTML=chips()+'<div><span style="color:var(--tx2);font-size:13px">Ordenar:</span><select class="q" id="so"><option value="nome">Nome</option><option value="artista">Artista</option><option value="recentes">Mais recentes</option></select>'+(cfg.key?'<button class="btn alt" id="rf" style="margin:0 0 12px 8px">Atualizar</button>':'')+'</div>'+(songs.length?list(shown):empty());
+    c.innerHTML=chips()+'<div><span style="color:var(--tx2);font-size:13px">Ordenar:</span><select class="q" id="so"><option value="nome">Nome</option><option value="artista">Artista</option><option value="recentes">Mais recentes</option></select>'+(cfg.key?'<button class="btn alt" id="rf" style="margin:0 0 12px 8px">Atualizar</button>':'')+(songs.length?'<button class="btn alt" id="dlall" style="margin:0 0 12px 8px">'+(offList(songs)===songs.length?'Tudo no aparelho':'Descarregar tudo')+'</button>':'')+'</div>'+(songs.length?offLine(songs)+list(shown):empty());
+    const da=$('#dlall');if(da)da.onclick=dlAll;
     $('#so').value=sortBy;$('#so').onchange=e=>{sortBy=e.target.value;st.set('sort',sortBy);render()};
     const rf=$('#rf');if(rf)rf.onclick=async()=>{if(busy)return toast('Já está a sincronizar…');toast('A atualizar…');await sync(true);toast('Biblioteca atualizada · '+songs.length+' músicas')}}
   else if(view==='lyrics'){h.textContent='Letra';c.innerHTML='<div id="ly"><div class="empty">A carregar…</div></div>';loadLyrics()}
@@ -613,10 +637,16 @@ function render(){
     c.innerHTML=chips()+'<button class="btn" id="np" style="margin:0 0 12px">Nova playlist</button>'+(pls.length?pls.map(x=>`<button class="row" data-v="pl" data-g="${x.id}"><div class="art" style="background:${bg(x.name)}"><svg><use href="#i-lib"/></svg></div><div class="meta"><b>${esc(x.name)}</b><span>${x.ids.length} músicas</span></div></button>`).join(''):'<div class="empty">Ainda não tens playlists.<br>Abre o menu ⋯ de uma música para a adicionar.</div>');
     $('#np').onclick=()=>{if(newPl())render()}}
   else if(view==='pl'){const pl=pls.find(x=>x.id===arg);if(!pl){go('pls');return}h.textContent=pl.name;shown=pl.ids.map(i=>songs.find(x=>x.id===i)).filter(Boolean);
-    c.innerHTML='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn" id="pp" style="margin:0">Tocar</button><button class="btn alt" id="pr" style="margin:0">Renomear</button><button class="btn alt" id="pd" style="margin:0">Apagar</button></div>'+list(shown);
-    $('#pp').onclick=()=>shown.length&&play(0);
+    c.innerHTML='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn" id="pp" style="margin:0">Tocar</button>'+(shown.length?dlButtons(shown,pl.name,true):'')+'<button class="btn alt" id="pr" style="margin:0">Renomear</button><button class="btn alt" id="pd" style="margin:0">Apagar</button></div>'+offLine(shown)+list(shown);
+    $('#pp').onclick=()=>shown.length&&play(0);dlWire(shown.slice(),pl.name);
     $('#pr').onclick=()=>{const n=(prompt('Novo nome',pl.name)||'').trim();if(n){pl.name=n;savePl();render()}};
     $('#pd').onclick=()=>{if(confirm('Apagar «'+pl.name+'»?')){pls=pls.filter(x=>x!==pl);savePl();go('pls')}}}
+  else if(view==='sug'){const p=(songs.length?suggestions():[]).find(x=>x.id===arg);if(!p){go('home');return}h.textContent=p.title;shown=p.ids.map(i=>songs.find(x=>x.id===i)).filter(Boolean);
+    c.innerHTML='<div class="sgsub">'+esc(p.sub)+' · '+shown.length+' músicas · sugerida pela Drums</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn" id="pp" style="margin:0">Tocar</button><button class="btn alt" id="ps" style="margin:0">Aleatório</button><button class="btn alt" id="psv" style="margin:0">Guardar como playlist</button>'+dlButtons(shown,p.title,true)+'</div>'+offLine(shown)+list(shown);
+    $('#pp').onclick=()=>{if(shown.length){shuffle=false;play(0)}};
+    $('#ps').onclick=()=>{if(shown.length){shuffle=true;play(Math.floor(rnd()*shown.length))}};
+    $('#psv').onclick=()=>{const q={id:'p'+Date.now().toString(36),name:p.title,ids:shown.map(x=>x.id)};pls.push(q);savePl();toast('Guardada em Playlists como «'+p.title+'»')};
+    dlWire(shown.slice(),p.title)}
   else if(view==='queue'){h.textContent='Fila';const up=queue.slice(qi+1);shown=up;
     c.innerHTML=chips()+(cur?'<h2 style="margin-top:0">A tocar</h2>'+rowH(cur,-1)+'<h2>A seguir</h2>':'')+(up.length?up.map((x,i)=>rowH(x,i)).join(''):'<div class="empty">A fila está vazia.</div>')}
   else if(view==='fav'){h.textContent='Favoritas';shown=songs.filter(s=>favs.has(s.id));c.innerHTML='<button class="btn alt" data-v="imp" style="margin:0 0 12px">Importar lista do Apple Music</button>'+list(shown)}
@@ -669,14 +699,19 @@ function render(){
     <label style="margin-top:14px;display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" id="tg" ${cfg.tags===true?'checked':''}> Ler álbuns e capas de dentro dos ficheiros (faz muitos pedidos ao Drive e pode levar o Google a bloquear as músicas)</label>
     <label style="margin-top:8px;display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" id="lo" ${cfg.online!==false?'checked':''}> Procurar letras online (envia artista e título ao lrclib.net)</label>
     <label style="margin-top:8px;display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" id="cv" ${cfg.covers!==false?'checked':''}> Procurar capas online quando o ficheiro não tem (envia artista e título ao Deezer, iTunes e MusicBrainz)</label>
+    <label style="margin-top:8px;display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" id="sm" ${cfg.smart!==false?'checked':''}> Aleatório inteligente e playlists sugeridas: analisa as músicas (envia artista e título ao Deezer e ao lrclib.net)</label><small id="ens">${cfg.smart!==false?enStat():''}</small>
     <label style="margin-top:8px;display:flex;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" id="carAuto" ${cfg.carAuto===true?'checked':''}> Modo carro automático: liga acima de 20 km/h (usa a localização, só com a app aberta)</label>
     <button class="btn alt" id="rc" style="justify-self:start">Voltar a procurar capas em falta</button><small id="cvs"></small>
+    <label style="margin-top:14px">Ouvir sem internet</label><small>As músicas descarregadas ficam guardadas dentro da app e tocam sem rede. Para as teres na app Ficheiros, abre uma playlist e usa «Exportar .zip».</small><small id="offs"></small>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn alt" id="dlall" style="margin:0">Descarregar a biblioteca toda</button><button class="btn alt" id="offx" style="margin:0">Apagar músicas guardadas</button></div>
     <label style="margin-top:14px">Registo de falhas de reprodução</label><small id="plog" style="white-space:pre-wrap">${esc(plogs.join('\n'))||'Sem falhas registadas.'}</small>
     ${manual.length?'<button class="btn alt" id="cl">Remover músicas avulsas</button>':''}
     <label style="margin-top:22px">Cópia de segurança</label><small>Guarda num ficheiro as definições, favoritos, playlists, histórico e os tempos de letra que acertaste. Útil antes de remover a app do ecrã principal: o iPhone apaga estes dados.</small>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn alt" id="bks">Guardar cópia</button><button class="btn alt" id="bkl">Repor cópia</button></div>
-    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 61 · brilho mais suave</small></div>`;
-    updCovStat();
+    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 62 · sem internet e sugestões</small></div>`;
+    updCovStat();offStat();
+    $('#dlall').onclick=dlAll;$('#offx').onclick=()=>{if(Object.keys(offl).length||dqOn())offClear();else toast('Não há músicas guardadas')};
+    $('#sm').onchange=e=>{cfg.smart=e.target.checked;st.set('cfg',cfg);$('#ens').textContent=cfg.smart?enStat():'';if(cfg.smart)enLoop()};
     $('#carAuto').onchange=e=>{cfg.carAuto=e.target.checked;st.set('cfg',cfg);if(cfg.carAuto){startCarWatch();toast('Modo carro automático ligado')}else{stopCarWatch();toast('Modo carro automático desligado')}};
     $('#cv').onchange=e=>{cfg.covers=e.target.checked;st.set('cfg',cfg);if(cfg.covers)loadCovers()};
     $('#rc').onclick=()=>{Object.keys(apics).forEach(k=>{if(!apics[k])delete apics[k]});saveApics();let n=0;Object.keys(covers).forEach(k=>{if(!covers[k]){delete covers[k];n++}});covErr.clear();saveCovers();toast(n?'A procurar '+n+' capas em falta…':'A procurar capas…');loadCovers()};
@@ -727,14 +762,22 @@ const cleanCell=v=>String(v??'').replace(/[\u0080-\u009f]/g,c=>CP1252[c.charCode
 const xlName=n=>cleanCell(n).replace(/[\\/:*?"<>|]/g,'-').replace(/\.xlsx$/i,'').trim()||'Favoritas';
 const crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function crc32(u){let c=~0;for(const b of u)c=crcT[(c^b)&255]^(c>>>8);return ~c>>>0}
+// ZIP sem compressão: cabeçalho local e entrada do índice central de um ficheiro (nome em UTF-8)
+function zipHead(nl,crc,len,off){const h=new DataView(new ArrayBuffer(30)),c=new DataView(new ArrayBuffer(46));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,len,true);h.setUint32(22,len,true);h.setUint16(26,nl,true);
+  c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x800,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,len,true);c.setUint32(24,len,true);c.setUint16(28,nl,true);c.setUint32(42,off,true);
+  return [h,c]}
+function zipEnd(cen,count,off){const size=cen.reduce((s,x)=>s+x.byteLength,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,count,true);e.setUint16(10,count,true);e.setUint32(12,size,true);e.setUint32(16,off,true);return e}
 function zipStore(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
-  for(const [name,text] of files){const n=enc.encode(name),d=enc.encode(text),crc=crc32(d),h=new DataView(new ArrayBuffer(30)),c=new DataView(new ArrayBuffer(46));
-    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,n.length,true);
-    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x800,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,n.length,true);c.setUint32(42,off,true);
+  for(const [name,text] of files){const n=enc.encode(name),d=enc.encode(text),[h,c]=zipHead(n.length,crc32(d),d.length,off);
     parts.push(h,n,d);cen.push(c,n);off+=30+n.length+d.length}
-  const size=cen.reduce((s,x)=>s+x.byteLength,0),e=new DataView(new ArrayBuffer(22));
-  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,size,true);e.setUint32(16,off,true);
-  return [...parts,...cen,e]}
+  return [...parts,...cen,zipEnd(cen,files.length,off)]}
+// músicas: lê uma de cada vez só para o CRC; o .zip final é um Blob feito dos próprios ficheiros (não copia tudo para a memória)
+async function zipBlobs(files,onp){const enc=new TextEncoder(),parts=[],cen=[];let off=0,i=0;
+  for(const f of files){const n=enc.encode(f.name),crc=crc32(new Uint8Array(await f.blob.arrayBuffer())),[h,c]=zipHead(n.length,crc,f.blob.size,off);
+    parts.push(h,n,f.blob);cen.push(c,n);off+=30+n.length+f.blob.size;if(onp)onp(++i/files.length)}
+  return new Blob([...parts,...cen,zipEnd(cen,files.length,off)],{type:'application/zip'})}
 function xlsxFiles(rows){const x=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   const data=[['Título','Artista','Link YouTube (opcional)'],...rows.map(t=>[t.title,t.artist,t.link||''])];
   // texto «inline»: um título como 2026-02-04 fica texto e nunca vira data
@@ -855,6 +898,7 @@ function songMenu(x){const it=[{t:'Tocar a seguir',fn:()=>enq(x,true)},{t:'Adici
   credits(x).filter(n=>n!=='Sem artista').forEach(n=>it.push({t:'Ver '+n,fn:()=>go('artist',n)}));
   if(view==='pl')it.push({t:'Remover desta playlist',fn:()=>{const p=pls.find(y=>y.id===arg);p.ids=p.ids.filter(i=>i!==x.id);savePl();render()}});
   it.push({t:'Escolher capa…',fn:()=>pickCover(x)});
+  it.push(isOff(x)?{t:'Remover do aparelho',fn:()=>{forgetOff(x.id);offMark(x.id);offStat();toast('Removida do aparelho')}}:{t:'Guardar no aparelho (sem internet)',fn:()=>dqAdd([x],'A descarregar «'+x.title+'»')});
   it.push({t:'Transferir',fn:()=>dl(x)});menu(x.title,it)}
 function sleepMenu(){const set=m=>{clearTimeout(sleepT);sleepEnd=false;
     if(m>0){sleepT=setTimeout(()=>{wantPlay=false;au.pause();toast('Temporizador terminou')},m*60000);toast('Pausa daqui a '+m+' min')}
@@ -880,10 +924,12 @@ let sv1=0,sv2=0;
 const saveMeta=()=>{clearTimeout(sv1);sv1=setTimeout(()=>st.set('meta',meta),1500)},saveCovers=()=>{clearTimeout(sv2);sv2=setTimeout(()=>st.set('covers',covers),1500)};
 function dataToBlob(d){const b=atob(d.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Blob([u],{type:'image/jpeg'})}
 // Capas lidas dos ficheiros ficam no IndexedDB (o localStorage só tem ~5 MB); em covers fica apenas a marca 'idb'
+// v62: loja 'aud' com as músicas guardadas para ouvir sem internet
 const idb=(()=>{let p=null;
-  const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('drums',1);r.onupgradeneeded=()=>r.result.createObjectStore('cov');r.onsuccess=()=>res(r.result);r.onerror=()=>{p=null;rej(r.error)}}));
-  const tx=(m,f)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('cov',m),q=f(t.objectStore('cov'));t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>rej(t.error)}));
-  return{get:k=>tx('readonly',s=>s.get(k)),set:(k,v)=>tx('readwrite',s=>s.put(v,k)),del:k=>tx('readwrite',s=>s.delete(k))}})();
+  const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('drums',2);r.onupgradeneeded=()=>{const d=r.result;for(const n of ['cov','aud'])if(!d.objectStoreNames.contains(n))d.createObjectStore(n)};r.onsuccess=()=>res(r.result);r.onerror=()=>{p=null;rej(r.error)}}));
+  const tx=(n,m,f)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction(n,m),q=f(t.objectStore(n));t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>rej(t.error)}));
+  const api=n=>({get:k=>tx(n,'readonly',s=>s.get(k)),set:(k,v)=>tx(n,'readwrite',s=>s.put(v,k)),del:k=>tx(n,'readwrite',s=>s.delete(k)),keys:()=>tx(n,'readonly',s=>s.getAllKeys()),clear:()=>tx(n,'readwrite',s=>s.clear())});
+  return{...api('cov'),aud:api('aud')}})();
 function storeCover(key,blob,fallback){covUrl[key]=URL.createObjectURL(blob);
   idb.set(key,blob).then(()=>{covers[key]='idb';saveCovers()}).catch(()=>{if(fallback){covers[key]=fallback;saveCovers()}})}
 const ss4=(u,o)=>(u[o]&127)<<21|(u[o+1]&127)<<14|(u[o+2]&127)<<7|(u[o+3]&127);
@@ -1191,7 +1237,7 @@ const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+
 function play(i,from){
   if(from)shown=from;
   const arr=shown.length?shown:songs;if(!arr.length)return;
-  base=arr.slice();queue=arr.slice();if(shuffle){const c=arr[i];queue=mix(arr.filter((_,k)=>k!==i));queue.unshift(c);qi=0}else qi=i;
+  base=arr.slice();queue=arr.slice();if(shuffle){queue=shufOrder(arr[i],arr.filter((_,k)=>k!==i));qi=0}else qi=i;  // aleatório inteligente: ver smartMix
   load()}
 function load(){cur=queue[qi];if(view==='lyrics')setTimeout(loadLyrics,0);posT=0;hist=[cur.id,...hist.filter(i=>i!==cur.id)].slice(0,30);st.set('hist',hist);
   const tok=++loadTok;retried=false;netTry=0;if(waitNet)waitNet.stop();
@@ -1203,7 +1249,12 @@ let loadTok=0,retried=false,wantPlay=false,att=0,failAtt=-1,curBlob=null,pre=nul
 // Um pedido por música (o leitor a ler do Drive fazia vários: aos bocados e a cada avanço) e nada fica guardado no aparelho.
 function dropBlob(){if(curBlob){URL.revokeObjectURL(curBlob);curBlob=null}}
 function stopAudio(){try{au.pause();au.removeAttribute('src');au.load()}catch{}}
-function fetchSong(x){const ctl=new AbortController(),job={id:x.id,ctl,p:0,on:null,why:''};let tm=null;
+function fetchSong(x){if(!offl[x.id])return netSong(x);
+  const job={id:x.id,ctl:new AbortController(),p:0,on:null,why:'',off:true};  // guardada no aparelho: toca daqui, sem rede
+  job.promise=idb.aud.get(x.id).then(b=>{if(b&&b.size)return b;forgetOff(x.id);const n=netSong(x);job.ctl=n.ctl;job.off=false;n.on=()=>{job.p=n.p;if(job.on)job.on()};return n.promise},
+    ()=>{const n=netSong(x);job.ctl=n.ctl;job.off=false;n.on=()=>{job.p=n.p;if(job.on)job.on()};return n.promise});
+  return job}
+function netSong(x){const ctl=new AbortController(),job={id:x.id,ctl,p:0,on:null,why:''};let tm=null;
   const kick=()=>{clearTimeout(tm);tm=setTimeout(()=>{job.why='o download parou';ctl.abort()},20000)};kick();  // 20 s sem chegar nada
   job.promise=(async()=>{const r=await fetch(url(x),{signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status);
     const h=n=>r.headers&&r.headers.get?r.headers.get(n):null,n=+(h('content-length')||0);
@@ -1236,9 +1287,9 @@ function ringFrame(t){ringRaf=0;if(!dlJob&&!ringEnd){ringP=0;return}
   if(done){ringEnd=false;ringP=0;dlUi();return}  // círculo completo: desaparece e o ícone volta ao tamanho normal
   ringRaf=requestAnimationFrame(ringFrame)}
 function dlUi(){$$('[data-a="play"]').forEach(b=>{if(!b.querySelector('.ring'))b.insertAdjacentHTML('beforeend','<svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><path class="tr"/><path class="wv"/></svg>');
-  b.classList.toggle('dl',!!dlJob||ringEnd);b.classList.toggle('spin',!!dlJob&&!(dlJob.p>0));
+  const on=!!dlJob&&!dlJob.off;b.classList.toggle('dl',on||ringEnd);b.classList.toggle('spin',on&&!(dlJob.p>0));
   b.style.setProperty('--dl',dlJob&&dlJob.p>0?Math.round(dlJob.p*100):25);b.title=dlJob?'A carregar'+(dlJob.p>0?' '+Math.round(dlJob.p*100)+'%':'…'):''});
-  if((dlJob||ringEnd)&&!ringRaf&&typeof requestAnimationFrame==='function')ringRaf=requestAnimationFrame(ringFrame)}
+  if((dlJob&&!dlJob.off||ringEnd)&&!ringRaf&&typeof requestAnimationFrame==='function')ringRaf=requestAnimationFrame(ringFrame)}
 // o iPhone só deixa tocar a partir de um toque: um som silencioso no toque abre o leitor para quando o download acabar
 let unlocked=false;
 function unlock(){if(unlocked)return;unlocked=true;try{au.src=SIL;const p=au.play();if(p&&p.then)p.then(()=>{if(au.src===SIL)au.pause()},()=>{unlocked=false})}catch{unlocked=false}}
@@ -1393,11 +1444,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(carOn)carMode(fa
   if(e.key==='Enter'&&e.target.classList.contains('row'))playRow(+e.target.dataset.i);
   if(e.code==='Space'&&!/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)){e.preventDefault();toggle()}});
 $$('#shuf,#shuf2').forEach(b=>b.onclick=()=>{shuffle=!shuffle;
-  if(cur&&base.length){if(shuffle){queue=[cur,...mix(base.filter(x=>x.id!==cur.id))];qi=0}else{queue=base.slice();qi=Math.max(0,queue.findIndex(x=>x.id===cur.id))}}
+  if(cur&&base.length){if(shuffle){queue=shufOrder(cur,base.filter(x=>x.id!==cur.id));qi=0}else{queue=base.slice();qi=Math.max(0,queue.findIndex(x=>x.id===cur.id))}}
   toast(shuffle?'Aleatório ativado':'Aleatório desativado');ui()});
 $$('#rep,#rep2').forEach(b=>b.onclick=()=>{repeat=(repeat+1)%3;toast(['Repetir: desativado','Repetir uma música','Repetir tudo'][repeat]);ui()});
 
-addEventListener('offline',()=>toast('Sem internet: a app abre, mas as músicas precisam do Drive'));
+addEventListener('offline',()=>toast(Object.keys(offl).length?'Sem internet: tocam as músicas guardadas no aparelho':'Sem internet: a app abre, mas as músicas precisam do Drive'));
 if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 Object.keys(covers).forEach(k=>{const v=covers[k];if(!v)return;
   if(v==='idb'){idb.get(k).then(b=>{if(covers[k]!=='idb')return;if(b){covUrl[k]=URL.createObjectURL(b);paint(k)}else{delete covers[k];saveCovers()}}).catch(()=>{});return}
@@ -1446,9 +1497,328 @@ $('#carL').onclick=()=>carShuffle(songs,'A biblioteca está vazia.');
   car.addEventListener('touchend',e=>{if(cx==null)return;const dx=e.changedTouches[0].clientX-cx,dy=e.changedTouches[0].clientY-cy;cx=null;
     if(Math.abs(dx)>60&&Math.abs(dy)<90){swiped=true;nav(dx<0?1:-1);toast(dx<0?'Seguinte ›':'‹ Anterior')}});
   car.addEventListener('click',e=>{if(e.target.closest('button,a'))return;if(swiped){swiped=false;return}toggle()})}
+// =====================================================================================================
+// ---- 1. Ouvir sem internet: músicas guardadas no aparelho, por escolha do utilizador
+// A Drums é uma app web: no iPhone não pode escrever numa pasta da app Ficheiros sem perguntar a cada ficheiro.
+// Por isso as músicas ficam guardadas dentro da app (IndexedDB, com pedido de armazenamento persistente) e tocam
+// daí sem rede; para ter os ficheiros em Ficheiros, «Exportar .zip» junta uma playlist num só ficheiro (uma só folha de partilha).
+let offl=st.get('offl',{});  // id → bytes guardados
+const saveOffl=()=>st.set('offl',offl);
+const isOff=x=>!!(x&&offl[x.id]);
+const offList=a=>a.filter(isOff).length;
+const fmtB=n=>n>=1e9?(n/1e9).toFixed(1).replace('.',',')+' GB':Math.max(1,Math.round(n/1e6))+' MB';
+const offBytes=()=>Object.values(offl).reduce((s,n)=>s+(+n||0),0);
+function forgetOff(id){if(!offl[id])return;delete offl[id];saveOffl();idb.aud.del(id).catch(()=>{})}
+async function offCheck(){try{const k=new Set(await idb.aud.keys());let ch=false;  // o sistema pode ter apagado o armazenamento
+  for(const id of Object.keys(offl))if(!k.has(id)){delete offl[id];ch=true}if(ch){saveOffl();refresh()}}catch(e){}}
+function offMark(id){$$('[data-m="'+id+'"]').forEach(b=>{const r=b.closest('.row');if(!r)return;const m=r.querySelector('.off');
+  if(offl[id]&&!m)r.querySelector('.meta').insertAdjacentHTML('afterend',offIco);else if(!offl[id]&&m)m.remove()})}
+const offIco='<svg class="off" role="img" aria-label="Guardada no aparelho"><use href="#i-off"/></svg>';
+function offStat(){const e=$('#offs');if(!e)return;const n=Object.keys(offl).length;
+  e.textContent=n?n+(n===1?' música guardada':' músicas guardadas')+' · '+fmtB(offBytes()):'Nenhuma música guardada no aparelho.';
+  if(n&&navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(q=>{if(q&&q.quota&&$('#offs')===e)e.textContent+=' · livre para a app: '+fmtB(Math.max(0,q.quota-(q.usage||0)))}).catch(()=>{})}
+async function offClear(){if(!confirm('Apagar do aparelho as '+Object.keys(offl).length+' músicas guardadas? Continuam no Drive.'))return;
+  dqStop();offl={};saveOffl();try{await idb.aud.clear()}catch(e){}toast('Músicas guardadas apagadas');refresh();offStat()}
+
+// Fila de downloads: assíncrona, no máximo DQ_PAR ao mesmo tempo (1 enquanto a música que vais ouvir descarrega),
+// cada falha volta ao fim da fila com espera crescente (até DQ_TRIES tentativas) e a fila fica guardada:
+// se a app fechar a meio, continua onde parou quando voltar a abrir (ou quando a rede voltar).
+const DQ_PAR=2,DQ_TRIES=4,DQ_GAP=400;let dqBack=2000;  // espera antes de repetir: 4 s, 8 s, 16 s
+let dq={ids:[],total:0,done:0,fail:[],label:''},dqRun=new Map(),dqTry={},dqPaused=false,dqWait=0,dqT=0;
+{const o=st.get('dlq',null);if(o&&Array.isArray(o.ids))dq={...dq,...o,fail:o.fail||[]}}
+const dqSave=()=>st.set('dlq',{ids:dq.ids,total:dq.total,done:dq.done,fail:dq.fail,label:dq.label});
+const dqOn=()=>dq.ids.length>0||dqRun.size>0;
+function dqAdd(list,label){const ids=[...new Set(list.filter(x=>x&&!isOff(x)).map(x=>x.id))].filter(id=>!dq.ids.includes(id));
+  if(!ids.length){toast(list.length&&list.every(isOff)?'Já está tudo guardado no aparelho':'Já está na fila de downloads');return 0}
+  if(!dqOn()){dq.total=0;dq.done=0;dq.fail=[];dq.label=''}
+  dq.ids.push(...ids);dq.total+=ids.length;dq.label=label||dq.label;dqPaused=false;dqSave();
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}  // pede ao sistema para não apagar
+  toast(ids.length+(ids.length===1?' música na fila de downloads':' músicas na fila de downloads'));dqPump();return ids.length}
+function dqPump(){clearTimeout(dqT);dqT=0;
+  if(!dqPaused&&dq.ids.length){
+    const wait=Math.max(dqWait,driveCool)-Date.now();
+    if(wait>0)dqT=setTimeout(dqPump,Math.min(wait,60000)+50);  // limite do Google: espera antes de pedir mais
+    else if(navigator.onLine!==false){const par=dlJob&&!dlJob.off?1:DQ_PAR,now=Date.now();  // a música que vais ouvir tem prioridade
+      for(const id of dq.ids.slice()){if(dqRun.size>=par)break;if(!dqRun.has(id)&&!(dqTry[id]&&dqTry[id].at>now))dqOne(id)}
+      if(!dqRun.size&&dq.ids.length){const t=Math.min(...dq.ids.map(i=>dqTry[i]?dqTry[i].at:0))-now;if(t>0)dqT=setTimeout(dqPump,t+50)}}}
+  dqUi()}
+async function dqOne(id){const x=songs.find(y=>y.id===id);
+  if(!x||isOff(x)){dqDone(id,!!x);return}  // já não está no Drive, ou já guardada
+  const job=x===cur&&curBlob?{p:1,ctl:new AbortController(),promise:fetch(curBlob).then(r=>r.blob())}:netSong(x);  // a que está a tocar já está na memória
+  job.on=dqUi;dqRun.set(id,job);
+  try{const b=await job.promise;if(dqRun.get(id)!==job)return;  // cancelado ou em pausa
+    if(!b||!b.size)throw new Error('ficheiro vazio');
+    await idb.aud.set(id,b);offl[id]=b.size;saveOffl();delete dqTry[id];dqRun.delete(id);dqDone(id,true)}
+  catch(e){if(dqRun.get(id)!==job)return;dqRun.delete(id);
+    if(e&&(e.name==='QuotaExceededError'||/quota/i.test(e.message||''))){dqPaused=true;plog('Downloads: sem espaço no aparelho');toast('Sem espaço no aparelho: downloads em pausa');dqUi();return}
+    const m=String(e&&e.message||'o download falhou'),t=dqTry[id]=dqTry[id]||{n:0,at:0};t.n++;
+    if(/HTTP (403|429)/.test(m))dqWait=Date.now()+Math.min(60000*2**(t.n-1),15*60000);  // o Google pediu para abrandar: pára a fila toda um bocado
+    if(t.n>=DQ_TRIES){delete dqTry[id];dq.fail.push(id);plog('Download para o aparelho falhou: '+x.title+' ('+m+')');dqDone(id,false)}
+    else{t.at=Date.now()+dqBack*2**t.n;dq.ids=[...dq.ids.filter(i=>i!==id),id];dqSave()}}  // volta a tentar mais tarde, no fim da fila
+  setTimeout(dqPump,DQ_GAP)}
+function dqDone(id,ok){dq.ids=dq.ids.filter(i=>i!==id);if(ok)dq.done++;dqSave();offMark(id);offStat();
+  if(!dqOn()){const n=dq.done,f=dq.fail.length;toast(f?n+' guardadas · '+f+' falharam (ver registo de falhas)':n+(n===1?' música pronta':' músicas prontas')+' para ouvir sem internet');
+    if(view==='pl'||view==='sug'||view==='lib')refresh()}
+  dqUi()}
+function dqToggle(){dqPaused=!dqPaused;
+  if(dqPaused){for(const j of dqRun.values())try{j.ctl.abort()}catch(e){}dqRun.clear()}  // as que estavam a meio ficam na fila
+  toast(dqPaused?'Downloads em pausa':'Downloads retomados');dqPump()}
+function dqStop(){for(const j of dqRun.values())try{j.ctl.abort()}catch(e){}dqRun.clear();dq.ids=[];dqTry={};dqPaused=false;dqSave();dqUi()}
+const dqProg=()=>dq.total?Math.min(1,(dq.done+dq.fail.length+[...dqRun.values()].reduce((s,j)=>s+(j.p||0),0))/dq.total):0;
+
+// Barra de progresso dos downloads: a mesma onda do indicador à volta do play (Material 3 Expressive), passada do círculo
+// para uma linha. Mesmas cores (onda vermelha, pista lisa a 22%), traço redondo, folga entre as duas, a onda corre com a
+// mesma fase (-t/160), acalma no início e no fim, persegue o progresso real com a mesma suavização (12% por fotograma) e,
+// no fim, fecha a barra depressa como o anel fecha o círculo. Sem progresso conhecido, um segmento ondulado corre pela pista.
+// Medidas do anel (raio 18: onda de 8 ciclos por volta, amplitude 1,1, folga 0,32 rad, traço 2,8) × 1,4.
+const LW=(()=>{const k=1.4;return{wl:2*Math.PI*18/8*k,amp:1.1*k,gap:.32*18*k,sw:2.8*k}})();
+let dqRaf=0,dqP=0,dqClosing=false;
+function waveLine(x0,x1,amp,ph,y){if(x1-x0<.5)return '';const n=Math.max(2,Math.ceil((x1-x0)/1.5)),k=2*Math.PI/LW.wl;let d='';
+  for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n;d+=(i?'L':'M')+x.toFixed(2)+' '+(y+amp*Math.sin(x*k+ph)).toFixed(2)}
+  return d}
+function barPaths(p,t,W,still){const pad=LW.sw/2+LW.amp,y=6,L=W-2*pad,ph=still?0:-t/160;let x0,x1,amp;
+  if(p>0){x0=pad;x1=pad+p*L;amp=LW.amp*Math.max(0,Math.min(1,p*10,(1-p)*14))}  // a onda acalma no início e no fim, como no anel
+  else{const u=still?.35:(t/(420*2*Math.PI))%1,len=(.22+.12*Math.sin(t/520))*L;x0=pad+u*(L-.3*len)-.7*len;x1=x0+len;x0=Math.max(pad,x0);x1=Math.min(W-pad,x1);amp=LW.amp}
+  const tr=(x1+LW.gap<W-pad?'M'+(x1+LW.gap).toFixed(2)+' '+y+'L'+(W-pad).toFixed(2)+' '+y:'')+(x0-LW.gap>pad?'M'+pad+' '+y+'L'+(x0-LW.gap).toFixed(2)+' '+y:'');
+  return{wv:x1>x0?waveLine(x0,x1,amp,ph,y):'',tr}}
+function dqUi(){let el=$('#dlbar');const act=dqOn();
+  if(!el){if(!act)return;el=document.createElement('div');el.id='dlbar';el.setAttribute('role','status');
+    el.innerHTML='<div class="dlt"><div class="meta"><b id="dlbT"></b><span id="dlbS"></span></div><button class="ib" id="dlbP"><svg><use href="#i-pause"/></svg></button><button class="ib" id="dlbX" aria-label="Cancelar downloads">✕</button></div><svg class="lbar" aria-hidden="true"><path class="tr"/><path class="wv"/></svg>';
+    document.body.appendChild(el);document.body.classList.add('hasdl');
+    el.querySelector('#dlbP').onclick=()=>{if(dqOn())dqToggle()};el.querySelector('#dlbX').onclick=()=>{if(!dqOn()||confirm('Cancelar os downloads que faltam?'))dqStop()};
+    requestAnimationFrame(()=>el.classList.add('on'))}
+  if(act)dqClosing=false;else if(!dqClosing&&el.classList.contains('on'))dqClosing=true;
+  const n=dq.done+dq.fail.length,cx=[...dqRun.keys()].map(i=>songs.find(y=>y.id===i)).find(Boolean),net=navigator.onLine===false,slow=Math.max(dqWait,driveCool)>Date.now();
+  $('#dlbT').textContent=act?(dqPaused?'Downloads em pausa':dq.label||'A descarregar'):'Pronto para ouvir sem internet';
+  $('#dlbS').textContent=act?Math.min(n+(dqRun.size?1:0),dq.total)+' de '+dq.total+(net?' · à espera da rede':slow?' · o Google pediu uma pausa':cx?' · '+cx.title:''):
+    dq.done+(dq.done===1?' guardada':' guardadas')+(dq.fail.length?' · '+dq.fail.length+' falharam':'');
+  const pb=$('#dlbP');pb.querySelector('use').setAttribute('href',dqPaused?'#i-play':'#i-pause');pb.setAttribute('aria-label',dqPaused?'Retomar downloads':'Pausar downloads');pb.style.visibility=act?'':'hidden';
+  el.setAttribute('aria-label','Downloads: '+Math.round(dqProg()*100)+'%');
+  if(!dqRaf&&typeof requestAnimationFrame==='function')dqRaf=requestAnimationFrame(dqFrame)}
+function dqFrame(t){dqRaf=0;const el=$('#dlbar');if(!el)return;const svg=el.querySelector('.lbar'),W=Math.round(svg.getBoundingClientRect().width)||300;
+  svg.setAttribute('viewBox','0 0 '+W+' 12');
+  const act=dqOn(),target=act?dqProg():1;let done=false;
+  if(!act){dqP=Math.min(1,dqP+Math.max((1-dqP)*.1,.02));done=dqP>=.999;if(done)dqP=1}  // acabou: fecha a barra depressa
+  else if(target>0)dqP+=(target-dqP)*.12;
+  const {wv,tr}=barPaths(act&&!(target>0)?0:dqP,t,W,calm()||dqPaused||net0());
+  svg.children[0].setAttribute('d',tr);svg.children[1].setAttribute('d',wv);
+  if(done){dqP=0;setTimeout(()=>{if(dqOn())return;el.classList.remove('on');setTimeout(()=>{if(!dqOn()){el.remove();document.body.classList.remove('hasdl');dqClosing=false}},450)},1400);return}
+  if(dqPaused&&act)return;  // em pausa a onda pára (volta com dqUi)
+  dqRaf=requestAnimationFrame(dqFrame)}
+const net0=()=>navigator.onLine===false;
+addEventListener('online',()=>{if(dq.ids.length)dqPump()});
+addEventListener('offline',()=>{if(dqOn())dqUi()});
+
+// .zip de uma playlist com as músicas guardadas no aparelho: um só ficheiro, uma só folha de partilha («Guardar em Ficheiros»)
+const extOf=t=>{const m=(String(t||'').split('/')[1]||'mpeg');return /mpeg|mp3/.test(m)?'mp3':/mp4|m4a|aac/.test(m)?'m4a':/wav/.test(m)?'wav':/flac/.test(m)?'flac':/ogg|opus/.test(m)?'ogg':'mp3'};
+const fileSafe=s=>String(s).replace(/[\\/:*?"<>|\u0000-\u001f]/g,'-').replace(/\s+/g,' ').trim().slice(0,120)||'Drums';
+let zipBusy=false;
+function zipExport(list,name){if(!list.length)return toast('A playlist está vazia');
+  const have=list.filter(isOff),miss=list.length-have.length;
+  if(!have.length){menu('Ainda não há músicas desta lista no aparelho',[{t:'Descarregar as '+list.length+' músicas',fn:()=>dqAdd(list,'A descarregar «'+name+'»')},{t:'Cancelar'}]);return}
+  if(miss){menu(miss+(miss===1?' música ainda não está':' músicas ainda não estão')+' no aparelho',[{t:'Descarregar as que faltam (exporta depois)',fn:()=>dqAdd(list,'A descarregar «'+name+'»')},{t:'Exportar já as '+have.length+' guardadas',fn:()=>zipMake(have,name)},{t:'Cancelar'}]);return}
+  zipMake(have,name)}
+async function zipMake(list,name){if(zipBusy)return toast('Já estou a preparar um .zip');zipBusy=true;
+  try{const files=[],w=String(list.length).length;let i=0,tot=0;
+    for(const x of list){const b=await idb.aud.get(x.id).catch(()=>null);if(!b){forgetOff(x.id);continue}tot+=b.size;
+      files.push({name:fileSafe(name)+'/'+String(++i).padStart(Math.max(2,w),'0')+' - '+fileSafe((x.artist==='Google Drive'?'':x.artist+' - ')+x.title)+'.'+extOf(b.type),blob:b})}
+    if(!files.length)return toast('Não encontrei as músicas no aparelho');
+    if(tot>4e9)return toast('Mais de 4 GB: o .zip não aguenta. Divide a playlist em partes.');
+    toast('A preparar o .zip…');
+    const zip=await zipBlobs(files),fname=fileSafe(name)+'.zip';
+    menu('«'+fname+'» pronto · '+files.length+' músicas · '+fmtB(zip.size),[{t:'Guardar em Ficheiros / partilhar',fn:()=>saveFile(zip,fname)},{t:'Cancelar'}])}  // novo toque: o iPhone só abre a partilha a partir de um toque
+  catch(e){toast('Não foi possível criar o .zip')}finally{zipBusy=false}}
+async function saveFile(blob,name){try{const f=new File([blob],name,{type:blob.type});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+function dlButtons(list,name,zip){const n=offList(list);
+  return '<button class="btn alt" id="dla" style="margin:0;display:flex;align-items:center;gap:6px"><svg style="font-size:17px"><use href="#i-off"/></svg>'+(n&&n===list.length?'No aparelho':'Descarregar')+'</button>'
+    +(zip?'<button class="btn alt" id="dlz" style="margin:0">Exportar .zip</button>':'')}
+function dlAll(){const n=songs.filter(x=>!isOff(x)).length;if(!n)return toast('A biblioteca já está toda no aparelho');
+  if(confirm('Descarregar '+n+(n===1?' música':' músicas')+' para ouvir sem internet? Pode ocupar vários GB e demorar; podes continuar a usar a app.'))dqAdd(songs,'A descarregar a biblioteca')}
+function dlWire(list,name){const a=$('#dla'),z=$('#dlz');if(a)a.onclick=()=>dqAdd(list,'A descarregar «'+name+'»');if(z)z.onclick=()=>zipExport(list,name)}
+const offLine=list=>{const n=offList(list);return n?'<div class="offn">'+offIco+n+' de '+list.length+' no aparelho</div>':''};
+
+// =====================================================================================================
+// ---- Perfil de cada música (para o Aleatório inteligente e as Playlists sugeridas)
+// feat[id] = {g:[géneros], bpm, gain (volume médio, dB), en: energia 0–1, th:[temas da letra], ins: instrumental, aid: id do artista no Deezer}
+// arel[artista] = [artistas parecidos (Deezer)]; plays[id] = [vezes ouvida, última vez]; aff['a|b'] = vezes que dois artistas foram ouvidos na mesma sessão
+let feat=st.get('feat',{}),arel=st.get('arel',{}),plays=st.get('plays',{}),aff=st.get('aff',{}),svF=0,rnd=Math.random;
+const saveFeat=()=>{clearTimeout(svF);svF=setTimeout(()=>{st.set('feat',feat);st.set('arel',arel)},2000);profC.clear()};
+const clamp=v=>Math.max(0,Math.min(1,v));
+const GEN_EN=[[/metal|hard ?rock|hardcore/i,.92],[/dance|electr|house|techno|edm|trance|drum/i,.85],[/funk|reggaeton|latin|kuduro|afro|baile|dancehall/i,.8],[/rock|punk|grunge/i,.78],
+  [/rap|hip.?hop|trap|drill|grime/i,.72],[/pop|k-pop/i,.62],[/sertanej|pagode|samba|forr|arrocha|axe|ax[ée]/i,.6],[/r&b|rnb|soul|reggae|disco/i,.52],
+  [/country|folk|mpb|fado|singer|cantautor|indie/i,.42],[/jazz|blues|bossa/i,.35],[/classic|cl[áa]ssic|ambient|chill|lo.?fi|piano|instrumental|soundtrack|new age|relax/i,.2]];
+const genEn=g=>{for(const [r,v] of GEN_EN)if(r.test(g))return v;return null};
+function energyOf(f){const v=[];if(f.bpm>0)v.push(clamp((f.bpm-70)/90));if(typeof f.gain==='number'&&f.gain<0)v.push(clamp((f.gain+18)/14));
+  const ge=(f.g||[]).map(genEn).filter(x=>x!=null);if(ge.length)v.push(ge.reduce((a,b)=>a+b)/ge.length);
+  return v.length?Math.round(v.reduce((a,b)=>a+b)/v.length*100)/100:null}
+// Temas das letras: palavras-chave (português, inglês, espanhol) contadas sobre o texto sem acentos.
+// Radicais com 4+ letras apanham as variações («chor» → chorar, choro, chorei); os curtos só contam a palavra exata.
+const THEMES={
+  melancolia:'saudad chor lagrim trist sozinh solidao vazio sofrid perdid adeus escuro escuridao cinzent tears crying sad sadness alone lonely empty hurts goodbye missing darkness llor llant soledad tristeza dor doi frio cry miss pain',
+  romance:'amor amores coracao beij paixao abrac carinh juntinh namor linda querida love lover loving heart kiss baby darling together forever corazon besos querer cariño amo amei',
+  desamor:'trai mentir mentira mentiu esquec voltar volta sofr sofrencia cachaca chifre orgulho cheat cheated liar lies leave broken betray engan olvid perdao perdoa ex',
+  festa:'festa danc balada noite bebe beber bebida copo dose rolê role paredao sextou party dance dancing club drink drunk tonight weekend fiesta bail perreo rumba shot dj',
+  motivacao:'venc luta lutar lutei sonh forca conseg acredit desist levant gigante vitoria guerreir rise fight dream dreams strong stronger believe never winner hero champion power luchar sueno fuerza superar fe win',
+  reflexao:'vida tempo mundo pensament alma sentido verdade caminho destino sabedoria silencio memoria life time world think thinking soul truth mind meaning wonder universe tiempo destino'};
+const TH_RE=Object.fromEntries(Object.entries(THEMES).map(([k,w])=>{const ws=w.split(' ').map(x=>norm(x.replace(/\?$/,''))).filter(Boolean),L=ws.filter(x=>x.length>=4),S=ws.filter(x=>x.length<4);
+  return [k,new RegExp('^(?:(?:'+L.join('|')+')[a-z]*'+(S.length?'|'+S.join('|'):'')+')$')]}));
+const TH_NAME={melancolia:'Melancolia',romance:'Romance',desamor:'Desamor',festa:'Festa',motivacao:'Motivação',reflexao:'Reflexão'};
+function themes(t){const ws=norm(t).split(' ').filter(Boolean);if(ws.length<15)return [];const sc={};
+  for(const w of ws)for(const k in TH_RE)if(TH_RE[k].test(w))sc[k]=(sc[k]||0)+1;
+  const top=Object.entries(sc).filter(([,n])=>n>=3&&n/ws.length>=.008).sort((a,b)=>b[1]-a[1]);
+  return top.filter(([,n])=>n>=top[0][1]*.5).slice(0,2).map(e=>e[0])}
+
+// Análise em segundo plano: Deezer (género do álbum, BPM, volume, artistas parecidos) e lrclib (letra → temas).
+// Uma música de cada vez, devagar, só com a app aberta e a opção ligada. As mais ouvidas e as favoritas primeiro.
+const FV=1;let enBusy=false,enT=0;const albG={};
+const dzApi=p=>jsonp('https://api.deezer.com/'+p+(p.includes('?')?'&':'?')+'output=jsonp');
+async function enrich(x){const f={v:FV,at:Date.now()},ar=mainArtist(x),ti=clean(x.title),t=norm(ti);
+  const d=await dzApi('search?'+new URLSearchParams({q:(ar+' '+ti).trim(),limit:'10'}));  // falha = Deezer em baixo: tenta mais tarde
+  if(d&&d.error)throw 0;
+  const hit=(d&&d.data||[]).find(r=>r&&r.artist&&sameTitle(t,norm(clean(r.title)))&&(ar?sameArtist(x,norm(r.artist.name)):!x.du||Math.abs((r.duration||0)-x.du)<=3));
+  if(hit){f.aid=hit.artist.id;
+    const tr=await dzApi('track/'+hit.id).catch(()=>null);
+    if(tr&&!tr.error){if(tr.bpm>0)f.bpm=Math.round(tr.bpm);if(typeof tr.gain==='number')f.gain=Math.round(tr.gain*10)/10;if(tr.duration)f.du=tr.duration}
+    const al=hit.album&&hit.album.id;
+    if(al){if(!(al in albG))albG[al]=await dzApi('album/'+al).then(a=>(a&&a.genres&&a.genres.data||[]).map(y=>y.name).filter(Boolean).slice(0,3)).catch(()=>null);if(albG[al]&&albG[al].length)f.g=albG[al]}
+    const k=norm(ar);if(k&&!arel[k])arel[k]=await dzApi('artist/'+f.aid+'/related?limit=20').then(r=>(r&&r.data||[]).map(a=>norm(a.name)).filter(Boolean).slice(0,20)).catch(()=>undefined)}
+  if(cfg.online!==false){const o=await lrclib({...x,du:x.du||f.du}).catch(()=>null);
+    if(o&&o.t)f.th=themes(o.t);else if(o){f.th=[];if(o.t===null||o.t==='')f.ins=1}}
+  const en=energyOf(f);if(en!=null)f.en=en;delete f.du;
+  feat[x.id]=f;saveFeat()}
+function enNext(){const need=x=>{const f=feat[x.id];return !f||f.v<FV||(!f.aid&&Date.now()-(f.at||0)>30*864e5)};
+  const pri=[cur,...hist.map(i=>songs.find(y=>y.id===i)),...songs.filter(y=>favs.has(y.id)||plays[y.id])];
+  return pri.find(x=>x&&need(x))||songs.find(need)}
+async function enLoop(){clearTimeout(enT);if(enBusy||cfg.smart===false||!songs.length)return;
+  if(document.visibilityState==='hidden'||navigator.onLine===false){enT=setTimeout(enLoop,60000);return}
+  const x=enNext();if(!x)return;enBusy=true;let ok=true;
+  try{await enrich(x)}catch(e){ok=false}finally{enBusy=false}
+  const e=$('#ens');if(e)e.textContent=enStat();
+  enT=setTimeout(enLoop,ok?1500:5*60000)}  // Deezer em baixo: volta daqui a 5 min
+const enStat=()=>{const n=songs.filter(x=>feat[x.id]).length;return n+' de '+songs.length+' músicas analisadas'};
+
+// ouvida = mais de 30 s; artistas ouvidos na mesma sessão (pausa de menos de 30 min) ficam «próximos»
+let cntTok=-1,sess={t:0,a:[]};
+function countPlay(x){const p=plays[x.id]||[0,0],now=Date.now();plays[x.id]=[p[0]+1,now];
+  const m=norm(mainArtist(x));if(now-sess.t>30*60000)sess.a=[];sess.t=now;
+  if(m){for(const o of sess.a)if(o!==m){const k=[o,m].sort().join('|');aff[k]=(aff[k]||0)+1}sess.a=[m,...sess.a.filter(o=>o!==m)].slice(0,5)}
+  const ks=Object.keys(aff);if(ks.length>800){ks.sort((a,b)=>aff[b]-aff[a]).slice(600).forEach(k=>delete aff[k])}
+  st.set('plays',plays);st.set('aff',aff)}
+au.addEventListener('timeupdate',()=>{if(cur&&cntTok!==loadTok&&au.src!==SIL&&au.currentTime>30){cntTok=loadTok;countPlay(cur)}});
+
+// =====================================================================================================
+// ---- 2. Aleatório inteligente (Vibe-Aware Shuffle)
+// Semelhança entre duas músicas (0–1), com o que se souber delas: género, artista (o mesmo, colaborações,
+// parecidos no Deezer, ouvidos juntos), andamento (BPM, aceita meio/dobro), energia e temas da letra.
+const profC=new Map();
+function prof(x){let p=profC.get(x.id);if(p)return p;const cr=credits(x).map(norm).filter(k=>k&&k!=='sem artista');
+  p={m:norm(mainArtist(x)),cr,crs:new Set(cr),alb:x.album?ck(x):'',f:feat[x.id]||{}};profC.set(x.id,p);return p}
+const jac=(a,b)=>{if(!a.length&&!b.length)return 1;let n=0;for(const v of a)if(b.includes(v))n++;return n/(a.length+b.length-n)};
+const affN=(a,b)=>a&&b?Math.min(1,(aff[a<b?a+'|'+b:b+'|'+a]||0)/3):0;
+function artSim(pa,pb){if(pa.m&&pa.m===pb.m)return 1;if(pa.alb&&pa.alb===pb.alb)return .9;
+  if(pa.cr.some(k=>pb.crs.has(k)))return .8;
+  let r=0;for(const k of pa.cr){if((arel[k]||[]).some(j=>pb.crs.has(j))){r=.6;break}}
+  if(!r)for(const k of pb.cr){if((arel[k]||[]).some(j=>pa.crs.has(j))){r=.6;break}}
+  return Math.max(r,affN(pa.m,pb.m)*.6)}
+const tempoSim=(a,b)=>clamp(1-Math.min(Math.abs(a-b),Math.abs(2*a-b),Math.abs(a-2*b))/40);
+function sim(a,b){const pa=prof(a),pb=prof(b),fa=pa.f,fb=pb.f;let s=0,w=0;const add=(v,k)=>{s+=v*k;w+=k};
+  if(fa.g&&fb.g&&fa.g.length&&fb.g.length)add(jac(fa.g,fb.g),.3);
+  add(artSim(pa,pb),.25);
+  if(fa.bpm&&fb.bpm)add(tempoSim(fa.bpm,fb.bpm),.15);
+  if(fa.en!=null&&fb.en!=null)add(1-Math.abs(fa.en-fb.en),.15);
+  if(fa.th&&fb.th&&(fa.th.length||fb.th.length))add(jac(fa.th,fb.th),.15);
+  return s/w}
+// A seguinte sai por sorteio ponderado entre SS.K candidatas: preferidas as de semelhança ligeira a moderada com a atual
+// (70%) e a anterior (30%) — curva centrada em SS.mu; iguais demais ou diferentes demais pesam pouco. Penalizações: o mesmo
+// artista logo a seguir (fica de fora, se houver outra) ou nas últimas 3 (×0,35) e as ouvidas há pouco (×0,4). Exploração: em SS.explore das vezes
+// a escolha é livre (mas nunca o mesmo artista seguido), para a fila evoluir sem ficar presa num estilo.
+const SS={K:48,mu:.6,sd:.22,floor:.01,explore:.08};
+function smartMix(first,rest,rng){rng=rng||rnd;const out=[first],pool=rest.slice(),recent=new Set(hist.slice(0,20));
+  while(pool.length){const a=out[out.length-1],b=out[out.length-2],last=out.slice(-3).map(y=>prof(y).m),pm=last[last.length-1],K=Math.min(pool.length,SS.K);
+    for(let i=0;i<K;i++){const j=i+Math.floor(rng()*(pool.length-i));[pool[i],pool[j]]=[pool[j],pool[i]]}  // amostra aleatória
+    let pick=0;
+    if(rng()<SS.explore){while(pick<K-1&&pm&&prof(pool[pick]).m===pm)pick++}
+    else{const w=[];let tot=0;
+      for(let i=0;i<K;i++){const c=pool[i],m=prof(c).m;let s=sim(a,c);if(b)s=.7*s+.3*sim(b,c);
+        let v=SS.floor+Math.exp(-(((s-SS.mu)/SS.sd)**2));
+        if(m&&m===pm)v=0;else if(m&&last.includes(m))v*=.35;  // o mesmo artista seguido só se não houver outra
+        if(recent.has(c.id))v*=.4;
+        w.push(v);tot+=v}
+      let r=rng()*tot;if(tot>0)for(pick=0;pick<K-1;pick++){r-=w[pick];if(r<=0)break}}
+    out.push(pool[pick]);pool[pick]=pool[pool.length-1];pool.pop()}
+  return out}
+const shufOrder=(first,rest)=>cfg.smart===false?[first,...mix(rest.slice())]:smartMix(first,rest);
+
+// =====================================================================================================
+// ---- 3. Playlists sugeridas para ti (recomendação por conteúdo)
+// Cruza três dimensões: tema da letra, género/energia e afinidade de artistas (os mesmos, parecidos, ouvidos juntos),
+// pesadas pelo gosto (vezes ouvida, favoritas). Gera 3 a 5 listas, que mudam quando a biblioteca ou o que ouves muda.
+function seeded(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const hashS=s=>{let h=0;for(const c of s)h=Math.imul(h,31)+c.charCodeAt(0)|0;return h};
+const TH_PL={melancolia:['Dias Cinzentos','Letras melancólicas',220],romance:['Coração Aberto','Canções de amor',340],desamor:['Sofrência & Desamores','Para cantar alto as dores',280],
+  festa:['Modo Festa','Para dançar',28],motivacao:['Energia & Garra','Letras para te puxar para cima',8],reflexao:['Mix Foco & Letras Profundas','Calmo, com letras para pensar',170]};
+let sugs=[],sugKey='';
+function suggestions(){const pl=Object.values(plays).reduce((s,p)=>s+p[0],0),day=new Date().toDateString(),
+    key=[songs.length,Object.keys(feat).length,pl,favs.size,day,cfg.smart].join('|');
+  if(key!==sugKey){sugKey=key;sugs=makeSugs(seeded(hashS(day)))}return sugs}
+function makeSugs(rng){if(songs.length<12)return [];
+  const pc=x=>(plays[x.id]||[0])[0],F=x=>prof(x).f,taste=x=>1+Math.log1p(pc(x))+(favs.has(x.id)?1.5:0),maxT=Math.max(...songs.map(taste));
+  const tn=x=>taste(x)/maxT;
+  const top=(items,keys)=>{const m=new Map();for(const x of items)for(const k of keys(x))if(k)m.set(k,(m.get(k)||0)+taste(x));return [...m.entries()].sort((a,b)=>b[1]-a[1]).map(e=>e[0])};
+  const disp=k=>(artIdx.get(k)||{}).name||k;
+  const cands=[];
+  const pick=(scored,cap,n,keep)=>{scored.sort((a,b)=>b[1]-a[1]);const per=new Map(),out=[];
+    for(const [x,s] of scored){if(!(s>0))break;const m=prof(x).m,lim=keep&&keep===m?6:cap;if((per.get(m)||0)>=lim)continue;per.set(m,(per.get(m)||0)+1);out.push(x);if(out.length>=(n||25))break}
+    return out};
+  const add=(id,kind,title,sub,list,hue)=>{if(list.length<8)return;
+    cands.push({id,kind,title,sub,hue,ids:smartMix(list[0],list.slice(1),rng).map(x=>x.id),score:list.reduce((s,x)=>s+taste(x),0)/list.length+(rng()*.15)})};
+  const artistsOf=list=>{const a=top(list,x=>[prof(x).m]).slice(0,3).map(disp);return a.length?a.join(', ')+' e mais':''};
+  const genreOf=list=>top(list,x=>F(x).g||[])[0]||'';
+  // tema da letra × género × artistas
+  for(const [k,[title,sub,hue]] of Object.entries(TH_PL)){
+    const has=x=>(F(x).th||[]).includes(k)||(k==='reflexao'&&F(x).ins&&(F(x).en==null||F(x).en<.5));
+    const base=songs.filter(has);if(base.length<8)continue;
+    const G=genreOf(base),arts=new Set(top(base,x=>[prof(x).m]).slice(0,5));
+    const list=pick(base.map(x=>{const f=F(x),pa=prof(x);let s=1+.5*(G&&(f.g||[]).includes(G)?1:0)+.3*(arts.has(pa.m)?1:0)+.4*tn(x);
+      if(k==='reflexao'&&f.en!=null)s+=.4*(1-f.en);if(k==='festa'&&f.en!=null)s+=.4*f.en;return [x,s]}),3);
+    add('th:'+k,'th',title,sub+(G?' · '+G:''),list,hue)}
+  // na vibe de um artista: as dele, as de quem ele colabora, dos parecidos e de quem ouves com ele, e as que soam como ele
+  const byN=[...artIdx.entries()].sort((a,b)=>b[1].songs.length-a[1].songs.length).map(e=>e[0]);  // sem histórico: os artistas com mais músicas
+  const favA=[...new Set([...top(songs.filter(x=>pc(x)||favs.has(x.id)),x=>[prof(x).m]),...byN])].filter(k=>k&&k!=='sem artista');
+  for(const A of favA.slice(0,2)){const mine=songs.filter(x=>prof(x).crs.has(A)),pa={m:A,cr:[A],crs:new Set([A]),alb:''},ref=mine.slice(0,6);
+    const list=pick(songs.map(x=>{const p=prof(x);if(p.crs.has(A))return [x,2+tn(x)];
+      const a=artSim(p,pa),s=ref.reduce((v,y)=>v+sim(x,y),0)/(ref.length||1);return [x,a>=.5||s>=.5?a+s+.5*tn(x):0]}),3,25,A);
+    add('ar:'+A,'ar','Na Vibe de '+disp(A),artistsOf(list),list,hue(A))}
+  // energia (BPM, volume e género)
+  const withE=songs.filter(x=>F(x).en!=null);
+  if(withE.length>=16){const hi=pick(withE.filter(x=>F(x).en>=.68).map(x=>[x,F(x).en+.5*tn(x)]),3),bpm=hi.filter(x=>F(x).bpm).map(x=>F(x).bpm);
+    add('en:hi','en','Ritmo Alto',(bpm.length?'~'+Math.round(bpm.reduce((a,b)=>a+b)/bpm.length)+' BPM · ':'')+(genreOf(hi)||'muita energia'),hi,0);
+    const lo=pick(withE.filter(x=>F(x).en<=.4).map(x=>[x,1-F(x).en+.5*tn(x)]),3);
+    add('en:lo','en','Para Desacelerar','Baixa energia'+(genreOf(lo)?' · '+genreOf(lo):''),lo,200)}
+  // descobertas no género de que mais gostas: parecidas com as tuas mais ouvidas, mas que quase não ouves
+  const G=top(songs.filter(x=>pc(x)||favs.has(x.id)),x=>F(x).g||[])[0];
+  if(G){const ref=songs.filter(x=>(F(x).g||[]).includes(G)).sort((a,b)=>taste(b)-taste(a)).slice(0,6);
+    add('ge:'+G,'ge','Descobertas em '+G,'Músicas tuas que quase não ouves',pick(songs.filter(x=>pc(x)<=1&&!ref.includes(x)&&(F(x).g||[]).includes(G)).map(x=>[x,ref.reduce((v,y)=>v+sim(x,y),0)/ref.length+rng()*.1]),3),hue(G))}
+  // sem análise ainda: redescobrir o que está esquecido
+  const old=Date.now()-30*864e5;
+  add('fb:old','fb','Redescobre','Há muito tempo sem as ouvir',pick(songs.filter(x=>!hist.includes(x.id)&&(plays[x.id]?plays[x.id][1]<old:true)).map(x=>[x,.5*tn(x)+rng()]),2),45);
+  // escolhe 3 a 5, variadas (no máximo 2 do mesmo tipo e pouca repetição de músicas entre elas)
+  cands.sort((a,b)=>b.score-a.score);const out=[],kinds={};
+  for(const c of cands){if(out.length>=5)break;if((kinds[c.kind]||0)>=2)continue;
+    const cs=new Set(c.ids);if(out.some(o=>o.ids.filter(i=>cs.has(i)).length>.4*Math.min(o.ids.length,c.ids.length)))continue;
+    out.push(c);kinds[c.kind]=(kinds[c.kind]||0)+1}
+  if(out.length<3)for(const c of cands){if(out.length>=3)break;if(!out.includes(c))out.push(c)}
+  return out}
+function sugCard(p){const xs=p.ids.map(i=>songs.find(y=>y.id===i)).filter(Boolean),arts=xs.filter(x=>cov(x)).slice(0,4);
+  return '<button class="sgc" data-v="sug" data-g="'+esc(p.id)+'"><div class="art sga" style="background:linear-gradient(135deg,hsl('+p.hue+' 72% 58%),hsl('+((p.hue+45)%360)+' 68% 34%))">'
+    +(arts.length===4?'<div class="sgm">'+arts.map(x=>'<i style="background:'+artCss(x)+'"></i>').join('')+'</div>':'')+'<em>'+esc(p.title)+'</em></div><b>'+esc(p.title)+'</b><span>'+esc(p.sub)+'</span></button>'}
+
 build();songs.forEach(adoptKey);render();ui();restore();if(window.splashReady)splashReady();setTimeout(showNews,700);loadTags();loadCovers();startCarWatch();  // biblioteca desenhada: o ecrã de arranque pode sair
 if(cfg.key&&cfg.folder)sync(drive.length>0);
 spReturn();
+offCheck();if(dq.ids.length)setTimeout(dqPump,4000);  // downloads que ficaram a meio: retoma
+enT=setTimeout(enLoop,15000);setInterval(()=>{if(!enBusy)enLoop()},10*60000);
 setInterval(()=>{if(document.visibilityState==='visible')sync(true)},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastSync>15000)sync(true)});
 </script>
