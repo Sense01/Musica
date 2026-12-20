@@ -4,7 +4,7 @@ Leitor de música para iPhone (e computador) que toca as músicas de uma pasta d
 
 **Abrir:** https://sense01.github.io/Musica/
 
-Versão atual: **61**
+Versão atual: **62**
 
 ---
 
@@ -65,7 +65,7 @@ As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com inter
 ### Leitor
 - Mini-leitor, leitor em ecrã inteiro (fecha com a seta ou arrastando para baixo) e barra de cima no computador.
 - Aleatório, repetir (uma música / tudo), temporizador de sono (15–60 min ou no fim da música), velocidade (0,75×–2×), AirPlay.
-- **Cópia de segurança (Definições):** «Guardar cópia» cria um ficheiro com as definições, favoritos, playlists, histórico e tempos de letra acertados (no iPhone abre a folha de partilha, para guardar em Ficheiros); «Repor cópia» lê esse ficheiro e reabre a app. As caches (capas, fotos, letras, lista do Drive) ficam de fora e voltam a ser buscadas.
+- **Cópia de segurança (Definições):** «Guardar cópia» cria um ficheiro com as definições, favoritos, playlists, histórico e tempos de letra acertados (no iPhone abre a folha de partilha, para guardar em Ficheiros); «Repor cópia» lê esse ficheiro e reabre a app. As caches (capas, fotos, letras, lista do Drive, músicas guardadas e análise das músicas) ficam de fora e voltam a ser buscadas ou descarregadas; o histórico de audição entra.
 - **Ecrã bloqueado, Centro de Controlo, CarPlay e botões do volante:** título, artista, capa e os botões ⏮ ⏯ ⏭ (música anterior, tocar/pausa, seguinte) e a barra para avançar (através do Media Session do iPhone). A app tem um identificador próprio no manifesto (`id`), para que tocar na música no ecrã bloqueado abra a Drums e não outra app web do ecrã principal (só vale para instalações feitas a partir da versão 60: guarda uma cópia, remove a app do ecrã principal, volta a adicioná-la pelo Safari e repõe a cópia).
 - **Letras** sincronizadas: ficheiro `.lrc` no Drive, depois lrclib.net, depois as etiquetas do ficheiro. Tocar numa linha salta para esse momento.
   - Rejeita versões com outros tempos: «sped up», «slowed», «nightcore», «remix», «ao vivo», «acústico», «karaoke»… (salvo se o próprio ficheiro também o for). Sem saber ainda a duração da música, não usa tempos; quando a duração chega, volta a procurar.
@@ -79,11 +79,29 @@ As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com inter
 - Atalhos de teclado no computador: Espaço (tocar/pausa), ← → (10 s), Enter, Esc.
 - Se uma música falhar, a app tenta outra vez (retomando no mesmo segundo), passa à seguinte e regista a causa em **Definições → Registo de falhas de reprodução**.
 - Se a música parar a meio sem erro (15 s à espera sem o tempo andar), recarrega e continua no mesmo ponto.
-- Ao dar ▶, a música é descarregada inteira num só pedido para a memória (o progresso aparece à volta do botão de play, num indicador ondulado ao estilo Material 3 Expressive: a onda avança com o download, fecha sempre o círculo antes de desaparecer (mesmo num download rápido) e o ícone encolhe; sem tamanho conhecido, roda um arco ondulado) e toca daí: avançar e recuar não fazem pedidos ao Drive. Ao passar à seguinte, a anterior é apagada da memória. Nenhuma música fica guardada no aparelho.
+- Ao dar ▶, a música é descarregada inteira num só pedido para a memória, salvo se estiver guardada no aparelho (o progresso aparece à volta do botão de play, num indicador ondulado ao estilo Material 3 Expressive: a onda avança com o download, fecha sempre o círculo antes de desaparecer (mesmo num download rápido) e o ícone encolhe; sem tamanho conhecido, roda um arco ondulado) e toca daí: avançar e recuar não fazem pedidos ao Drive. Ao passar à seguinte, a anterior é apagada da memória. Só ficam guardadas no aparelho as que descarregares (ver «Ouvir sem internet»).
 - Nos últimos 30 s de uma música, a seguinte é descarregada para a memória, para não parar entre músicas com o ecrã bloqueado.
 - Pausa durante o download: o download continua e a música fica pronta, sem tocar.
 - Ao abrir a app, a última música aparece mas só é descarregada quando carregares em ▶.
 - **Resumo de novidades:** depois de uma atualização, aparece uma vez um cartão com as novidades da versão atual (mesmo que tenhas saltado várias versões, só mostra as da última). Enquanto está aberto, o contorno do ecrã brilha suavemente, meio transparente (vermelhos da app e branco a rodar devagar, seguindo os cantos arredondados do iPhone), e o cartão tem uma poça de luz vermelha por baixo de «Desliza para fechar», que acende enquanto o puxas. Fecha-se deslizando-o para a esquerda (ou com Esc no computador). Sem animação se o aparelho pedir movimento reduzido. Numa instalação nova não aparece.
+
+### Ouvir sem internet
+- **Descarregar** uma playlist (botão na playlist ou numa playlist sugerida), a **biblioteca toda** («Descarregar tudo» em Músicas ou em Definições) ou uma música (menu ⋯ → «Guardar no aparelho»). As músicas guardadas têm a marca ⬇ vermelha e tocam sem rede, sem pedidos ao Drive.
+- **Fila de downloads:** no máximo 2 ao mesmo tempo (1 enquanto a música que vais ouvir descarrega), uma pequena pausa entre cada uma, e cada falha volta ao fim da fila com espera crescente (4 s, 8 s, 16 s; desiste à 4.ª e regista em «Registo de falhas de reprodução»). Se o Google responder 403/429, a fila toda espera (1, 2, 4… até 15 min). A fila fica guardada: se a app fechar a meio, continua ao voltar a abrir, e sem rede espera que ela volte.
+- **Barra de progresso** por cima do mini-leitor (canto inferior direito no computador): a mesma onda do indicador à volta do play, passada do círculo para uma linha — onda vermelha na parte feita, folga e pista lisa, a mesma fase e suavização, a onda acalma no início e no fim e a barra fecha-se depressa no fim, como o anel. Sem progresso conhecido, corre um segmento ondulado. Botões de pausa e cancelar. Com «reduzir movimento» ou em pausa, a onda fica parada.
+- **Onde ficam:** dentro da app (IndexedDB), com pedido de armazenamento persistente. Uma app web no iPhone não pode escrever numa pasta da app Ficheiros sem perguntar a cada ficheiro; para isso existe **«Exportar .zip»** (numa playlist): junta as músicas guardadas num só `.zip` (`Playlist/01 - Artista - Título.mp3`…) e abre uma única vez a folha de partilha → «Guardar em Ficheiros». Até 4 GB por `.zip`.
+- **Definições → Ouvir sem internet:** quantas músicas e quanto espaço ocupam, espaço livre para a app, «Apagar músicas guardadas». Se o sistema apagar o armazenamento, a app nota-o ao abrir e tira as marcas.
+
+### Aleatório inteligente
+- O aleatório já não é ao calhas: a música seguinte é sorteada entre 48 candidatas, com mais peso para as de **semelhança ligeira a moderada** com a atual (70%) e a anterior (30%). Iguais demais ou diferentes demais pesam pouco.
+- **Semelhança** (0 a 1) com o que se souber de cada música: género (30%), artista (25%: o mesmo, colaborações, artistas parecidos no Deezer, artistas que ouves juntos), andamento (15%, BPM; meio/dobro do tempo conta como parecido), energia (15%) e temas da letra (15%).
+- **Sem repetições:** nunca o mesmo artista seguido (se houver outra opção), menos peso para artistas das últimas 3 e para as ouvidas há pouco. **Exploração:** 8% das escolhas são livres, para a fila evoluir sem ficar presa num estilo.
+- Pode desligar-se em Definições (volta ao aleatório puro).
+
+### Playlists sugeridas para ti
+- No início, 3 a 5 playlists feitas pela app, cruzando **tema da letra** (melancolia, romance, desamor, festa, motivação, reflexão), **tipo de música** (género, BPM, energia) e **afinidade de artistas** (os mais ouvidos, parecidos, ouvidos na mesma sessão), pesadas pelo que mais ouves e pelas favoritas. Ex.: «Mix Foco & Letras Profundas», «Na Vibe de …», «Sofrência & Desamores», «Ritmo Alto», «Descobertas em …», «Redescobre».
+- Mudam sozinhas quando juntas músicas, ouves (conta a partir de 30 s) ou marcas favoritas. Cada uma: Tocar, Aleatório, Guardar como playlist, Descarregar, Exportar .zip.
+- **Análise das músicas** (em segundo plano, uma de cada vez, só com a app aberta): género do álbum, BPM e volume no Deezer, artistas parecidos no Deezer e a letra no lrclib.net, classificada por palavras-chave (português, inglês e espanhol). Fica guardada no aparelho; o progresso aparece em Definições.
 
 ### Capas
 - Primeiro as capas guardadas dentro dos ficheiros; se não houver, procura no **Deezer**, depois no **iTunes**, depois no **MusicBrainz**.
@@ -113,19 +131,20 @@ As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com inter
 ### Sem internet
 
 - **Rede instável (carro, túneis):** se a ligação ao Drive falhar, a app fica na mesma música, diz «continuo quando a rede voltar» e retoma sozinha (até 15 minutos), em vez de saltar músicas.
-- A app abre sem rede (as músicas continuam a precisar do Drive).
+- A app abre sem rede; tocam as músicas guardadas no aparelho (as outras precisam do Drive).
 - Com rede, vai sempre buscar a versão mais recente.
 
 ---
 
 ## Privacidade
 
-Não há servidor próprio: tudo fica guardado no aparelho (definições, favoritas, playlists, fila, capas e fotos).
+Não há servidor próprio: tudo fica guardado no aparelho (definições, favoritas, playlists, fila, capas, fotos, músicas descarregadas, análise das músicas e histórico de audição).
 
 | Serviço | O que recebe | Quando |
 |---|---|---|
 | Google Drive | a chave de API e os pedidos dos ficheiros | sempre |
-| lrclib.net | artista e título | letras online ligadas |
+| lrclib.net | artista e título | letras online ligadas; análise das músicas ligada |
+| Deezer (análise) | artista e título, ids do Deezer | «Aleatório inteligente e playlists sugeridas» ligado |
 | Deezer, iTunes, MusicBrainz | artista e título (ou nome do artista) | capas online ligadas |
 | Waze | nada (só abre a app) | ao tocar no botão |
 
