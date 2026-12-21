@@ -327,7 +327,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area
 </div>
 <script>
 // versão da app (o resumo das novidades e o ecrã de arranque usam-na)
-const APPV=62;
+const APPV=63;
 // Ecrã de arranque: completo na primeira abertura e depois de cada atualização; curto (~0,8 s) nas outras.
 // Sai quando a app estiver pronta (splashReady), com um mínimo por versão e um máximo de segurança de 5 s.
 (function(){var sp=document.getElementById('splash');if(!sp)return;
@@ -501,9 +501,8 @@ let driveCool=0;const driveOk=()=>Date.now()>driveCool;
 let dlJob=null;const SIL='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
 // músicas guardadas no aparelho (até 100): tocam sem pedir nada ao Drive
 // Resumo da última atualização: aparece uma vez depois de atualizar, só com as novidades desta versão (mesmo que se salte várias)
-const NEWS=['Descarrega uma playlist ou a biblioteca toda para ouvir sem internet, com uma barra de progresso ondulada como a do play. «Exportar .zip» guarda uma playlist inteira na app Ficheiros de uma só vez.',
-  'Aleatório inteligente: a música seguinte tem a ver com a que está a tocar (género, ritmo e energia), sem repetir o artista seguido.',
-  'Novo no início: «Playlists sugeridas para ti», feitas a partir das tuas músicas, letras e do que mais ouves.'];
+const NEWS=['«Colar do Shazam», em «Excel de uma playlist»: as músicas que reconheceste no iPhone passam para um Excel com um toque, já sem repetidas.',
+  'Os dois atalhos do Shazam instalam-se a partir da app, e em «Como ligar cada aplicação» tens os passos todos.'];
 function showNews(){const seen=st.get('seenVer',0);if(seen>=APPV||$('#news'))return;
   if($('#splash')){setTimeout(showNews,300);return}  // espera que o ecrã de arranque saia
   if(!seen&&!localStorage.getItem('cfg')){st.set('seenVer',APPV);return}  // instalação nova: não há novidades a mostrar
@@ -664,17 +663,24 @@ function render(){
     c.innerHTML=`<div class="form"><small>Cria o ficheiro .xlsx para o Prompt de Download, com as colunas Título | Artista | Link YouTube.</small>
     <label>Ligação da playlist (Spotify, YouTube, YouTube Music ou Deezer)</label><input class="q" id="xu" placeholder="https://open.spotify.com/playlist/…" autocomplete="off" style="margin:0">
     <button class="btn alt" id="xs" style="margin-top:0">Spotify: músicas de que gostei</button>
-    <label>Apple Music: cola aqui as músicas copiadas</label><textarea id="xt" class="q" rows="4" placeholder="Na app Música: abre a playlist, Cmd+A, Cmd+C" style="margin:0;resize:vertical"></textarea>
+    <label>Apple Music ou Shazam: cola aqui as músicas copiadas</label><textarea id="xt" class="q" rows="4" placeholder="Na app Música: abre a playlist, Cmd+A, Cmd+C" style="margin:0;resize:vertical"></textarea>
+    <button class="btn alt" id="xz" style="margin-top:0">Colar do Shazam</button>
+    <small>${SHZ.map(([f,n])=>'<a href="'+f+'" download style="color:var(--ac);display:block;padding:6px 0">Instalar atalho: '+n+'</a>').join('')}</small>
     <label>Nome do ficheiro</label><input class="q" id="xn" placeholder="Usa o nome da playlist" autocomplete="off" style="margin:0">
     <button class="btn" id="xg">Gerar Excel</button><div id="xm"></div><div id="xr"></div>
     <details style="margin-top:16px"><summary style="color:var(--tx2);cursor:pointer">Como ligar cada aplicação</summary><small style="display:block;margin-top:8px;line-height:1.5">
     <b>Spotify</b> (uma vez): em developer.spotify.com › Dashboard cria uma app com a «Web API» e o Redirect URI <b>${esc(spRedir())}</b>, e cola o Client ID em baixo. A conta que cria a app precisa de Spotify Premium (regra do Spotify). Lê as músicas de que gostaste e as tuas playlists; as playlists de outras pessoas o Spotify não deixa ler.<br><br>
     <b>Apple Music</b>: a Apple não deixa ler playlists por ligação. No Mac, na app Música, abre a playlist (ex.: Favoritas), Cmd+A, Cmd+C e cola acima. No iPhone, um Atalho com «Encontrar música» (Playlist é Favoritas) e «Copiar para a área de transferência» faz o mesmo.<br><br>
     <b>YouTube / YouTube Music</b>: usa a tua chave de API. Ativa também a «YouTube Data API v3» e junta-a à chave. A playlist tem de ser pública ou não listada. Este preenche a coluna Link.<br><br>
-    <b>Deezer</b>: ligação de uma playlist pública, ou do teu perfil (deezer.com/profile/…) para as favoritas. Não precisa de nada.</small>
+    <b>Deezer</b>: ligação de uma playlist pública, ou do teu perfil (deezer.com/profile/…) para as favoritas. Não precisa de nada.<br><br>
+    <b>Shazam</b> (iPhone):<br>
+    1. Instala os dois atalhos com os links «Instalar atalho», em cima.<br>
+    2. Põe o «Shazam para a Drums» no AssistiveTouch: Definições › Acessibilidade › Toque › AssistiveTouch › Toque duplo.<br>
+    3. Corre «Copiar Shazam» e toca em «Colar do Shazam».<br>
+    4. Para recomeçar a lista, apaga o Shazam.txt em Ficheiros › iCloud Drive › Atalhos.</small>
     <label>Spotify Client ID</label><input class="q" id="xid" value="${esc(cfg.spId||'')}" autocomplete="off" style="margin:0"></details></div>`;
     $('#xid').onchange=e=>{cfg={...cfg,spId:e.target.value.trim()};st.set('cfg',cfg)};
-    $('#xg').onclick=xlRun;
+    $('#xg').onclick=xlRun;$('#xz').onclick=shzPaste;
     $('#xs').onclick=()=>{$('#xu').value='https://open.spotify.com/collection/tracks';xlRun()}}
   else if(view==='search'){h.textContent='Pesquisar';
     c.innerHTML='<input class="q" id="q" type="search" placeholder="Músicas, artistas" autocomplete="off"><div id="res"></div>';
@@ -708,7 +714,7 @@ function render(){
     ${manual.length?'<button class="btn alt" id="cl">Remover músicas avulsas</button>':''}
     <label style="margin-top:22px">Cópia de segurança</label><small>Guarda num ficheiro as definições, favoritos, playlists, histórico e os tempos de letra que acertaste. Útil antes de remover a app do ecrã principal: o iPhone apaga estes dados.</small>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn alt" id="bks">Guardar cópia</button><button class="btn alt" id="bkl">Repor cópia</button></div>
-    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 62 · sem internet e sugestões</small></div>`;
+    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 63 · músicas do Shazam</small></div>`;
     updCovStat();offStat();
     $('#dlall').onclick=dlAll;$('#offx').onclick=()=>{if(Object.keys(offl).length||dqOn())offClear();else toast('Não há músicas guardadas')};
     $('#sm').onchange=e=>{cfg.smart=e.target.checked;st.set('cfg',cfg);$('#ens').textContent=cfg.smart?enStat():'';if(cfg.smart)enLoop()};
@@ -855,19 +861,33 @@ async function plFetch(s){
   if(s.k==='yt')return ytAll(s.id);
   const tk=st.get('sptok',null);if(!tk||tk.exp<Date.now()){await spLogin({u:$('#xu').value,n:$('#xn').value});return null}
   return spAll(s,tk.t)}
+// gera e descarrega o .xlsx; `note` entra na mensagem final
+function xlSave(r,note=''){const rows=r.rows.map(t=>({title:cleanCell(t.title),artist:cleanCell(t.artist),link:t.link||''})).filter(t=>t.title);
+  if(!rows.length)throw Error('Não encontrei músicas nesta lista.');
+  const name=xlName($('#xn').value||r.title),a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(zipStore(xlsxFiles(rows)),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name+'.xlsx';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  $('#xm').textContent=rows.length+(rows.length===1?' música':' músicas')+' em «'+name+'.xlsx»'+note+'. Guarda-o na pasta Referências Musica do Mac.';
+  $('#xr').innerHTML='<button class="btn alt" id="xp" style="margin-top:10px">Copiar prompt para este ficheiro</button>';
+  $('#xp').onclick=()=>copyText(YT_PROMPT.replace('[NOME_DO_FICHEIRO]',name).replace('[NOME_DA_SUBPASTA]',name)).then(ok=>toast(ok?'Prompt copiado':'Não foi possível copiar'))}
+// ---- Shazam: o atalho «Copiar Shazam» deixa na área de transferência uma linha «Artista - Título» por música reconhecida
+const SHZ=[['atalhos/shazam-para-a-drums.shortcut','Shazam para a Drums'],['atalhos/copiar-shazam.shortcut','Copiar Shazam']];
+// ao contrário de norm(), mantém o que está entre parênteses: um «(Remix)» não é repetida do original
+const shzKey=t=>[t.artist,t.title].map(x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()).join('|');
+function shzRun(txt){const all=parseList(txt),seen=new Set(),rows=all.filter(t=>{const k=shzKey(t);return !seen.has(k)&&seen.add(k)}),rep=all.length-rows.length;
+  const d=new Date(),p=n=>String(n).padStart(2,'0');
+  xlSave({title:'Shazam '+p(d.getDate())+'-'+p(d.getMonth()+1),rows},rep===1?' (1 repetida tirada)':' ('+rep+' repetidas tiradas)')}
+async function shzPaste(){const m=$('#xm');$('#xr').innerHTML='';m.textContent='';let txt='';
+  try{txt=await navigator.clipboard.readText()}catch(e){}  // no iPhone, recusar o «Colar» do sistema cai aqui
+  if(view!=='xl')return;
+  if(!parseList(txt||'').some(t=>t.artist)){m.textContent='Corre primeiro o atalho Copiar Shazam';const x=$('#xt');x.dataset.shz='1';x.focus();return}
+  try{shzRun(txt)}catch(e){m.textContent=e.message}}
 async function xlRun(){const m=$('#xm'),u=$('#xu').value.trim(),txt=$('#xt').value;$('#xr').innerHTML='';m.textContent='A ler a playlist…';
   try{let r;
     if(u){const s=plSource(u);if(!s)throw Error('Não reconheço esta ligação. Usa uma do Spotify, Apple Music, YouTube, YouTube Music ou Deezer.');r=await plFetch(s);if(!r)return}
-    else if(txt.trim())r={title:'',rows:parseList(txt)};
+    else if(txt.trim()){if($('#xt').dataset.shz&&!txt.includes('\t'))return shzRun(txt);r={title:'',rows:parseList(txt)}}
     else throw Error('Cola a ligação da playlist ou a lista copiada.');
-    const rows=r.rows.map(t=>({title:cleanCell(t.title),artist:cleanCell(t.artist),link:t.link||''})).filter(t=>t.title);
-    if(!rows.length)throw Error('Não encontrei músicas nesta lista.');
-    const name=xlName($('#xn').value||r.title),a=document.createElement('a');
-    a.href=URL.createObjectURL(new Blob(zipStore(xlsxFiles(rows)),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name+'.xlsx';
-    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
-    m.textContent=rows.length+' músicas em «'+name+'.xlsx». Guarda-o na pasta Referências Musica do Mac.';
-    $('#xr').innerHTML='<button class="btn alt" id="xp" style="margin-top:10px">Copiar prompt para este ficheiro</button>';
-    $('#xp').onclick=()=>copyText(YT_PROMPT.replace('[NOME_DO_FICHEIRO]',name).replace('[NOME_DA_SUBPASTA]',name)).then(ok=>toast(ok?'Prompt copiado':'Não foi possível copiar'))}
+    xlSave(r)}
   catch(e){m.textContent=e&&e.message||'Não foi possível ler a playlist.'}}
 function doImport(raw){
   const m=$('#msg');

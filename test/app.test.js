@@ -484,6 +484,38 @@ test('excel: YouTube preenche o link e separa «Artista - Título»',async()=>{
   assert.deepEqual(rows.slice(1),[{A:'Envolver',B:'Anitta',C:'https://www.youtube.com/watch?v=abc'},{A:'Pós (Ao Vivo)',B:'Felipe &amp; Rodrigo',C:'https://www.youtube.com/watch?v=def'}]);
 });
 
+// área de transferência simulada: `read` devolve o texto ou rejeita
+const clip=(w,read)=>Object.defineProperty(w.navigator,'clipboard',{value:{readText:read,writeText:async()=>{}},configurable:true});
+const hoje=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return 'Shazam '+p(d.getDate())+'-'+p(d.getMonth()+1)};
+
+test('shazam: 5 linhas com 2 repetidas dão um Excel com 3 músicas',async()=>{
+  const {w,blobs}=bootXl();clip(w,async()=>'Beyoncé - Halo\nRaye - Escapism (Remix)\nBEYONCE - halo\nRaye - Escapism\nRaye - escapism\n');
+  w.eval("go('xl')");w.document.querySelector('#xz').click();await wait(100);
+  assert.equal(blobs.name,hoje()+'.xlsx');
+  const rows=cells((await unzip(blobs[0]))['xl/worksheets/sheet1.xml']);
+  assert.deepEqual(rows.slice(1),[{A:'Halo',B:'Beyoncé'},{A:'Escapism (Remix)',B:'Raye'},{A:'Escapism',B:'Raye'}]);  // o remix não é repetida
+  const m=w.document.querySelector('#xm').textContent;assert.match(m,/^3 músicas/);assert.match(m,/2 repetidas/);
+  assert.equal(w.document.querySelector('#xp').textContent,'Copiar prompt para este ficheiro');
+});
+
+test('shazam: leitura recusada, vazia ou sem músicas mostra a mensagem e foca a caixa; colar à mão também tira as repetidas',async()=>{
+  for(const read of [()=>Promise.reject(new Error('NotAllowedError')),async()=>'',async()=>'https://example.com/']){
+    const {w,blobs}=bootXl();clip(w,read);
+    w.eval("go('xl')");w.document.querySelector('#xz').click();await wait(60);
+    assert.equal(w.document.querySelector('#xm').textContent,'Corre primeiro o atalho Copiar Shazam');
+    assert.equal(w.document.activeElement.id,'xt');assert.equal(blobs.length,0);
+    w.document.querySelector('#xt').value='A - B\na - b';w.document.querySelector('#xg').click();await wait(60);
+    assert.equal(blobs.name,hoje()+'.xlsx');assert.match(w.document.querySelector('#xm').textContent,/^1 música em .*1 repetida tirada/);
+  }
+});
+
+test('shazam: os dois links de instalação apontam para atalhos assinados que estão no repositório',()=>{
+  const w=boot();w.eval("go('xl')");
+  const links=[...w.document.querySelectorAll('a[href$=".shortcut"]')];
+  assert.deepEqual(links.map(a=>a.textContent),['Instalar atalho: Shazam para a Drums','Instalar atalho: Copiar Shazam']);
+  for(const a of links)assert.equal(fs.readFileSync(path.join(ROOT,a.getAttribute('href'))).subarray(0,4).toString(),'AEA1');  // cabeçalho de um atalho assinado
+});
+
 test('sem rede: não salta músicas, regista uma vez e retoma a mesma quando a rede volta',async()=>{
   let net=false;
   const w=boot({store:{drive3:[1,2,3].map(i=>({id:'id00000000000000'+i,fn:'A - S'+i,d:''}))},
