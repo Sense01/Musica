@@ -4,7 +4,7 @@ Leitor de música para iPhone (e computador) que toca as músicas de uma pasta d
 
 **Abrir:** https://sense01.github.io/Musica/
 
-Versão atual: **64**
+Versão atual: **65**
 
 ---
 
@@ -122,6 +122,7 @@ As atualizações chegam sozinhas: basta fechar e voltar a abrir a app com inter
 - **Importar lista:** cola uma playlist da app Música (Mac) ou um ficheiro `.txt`/`.rtf`, ou uma música por linha («Artista - Título»). As músicas que existem no Drive passam a favoritas.
 - **Gerar ficheiro com links do YouTube** (e só das não encontradas), em CSV.
 - **Excel de uma playlist** (em **Definições**): cria o ficheiro `.xlsx` (Título | Artista | Link YouTube (pesquisa) | BPM | Compasso | Notas de ritmo) que o Prompt de Download usa. O link é clicável: o do próprio vídeo, se a lista já o tiver, ou uma pesquisa por «Artista Título» no YouTube. BPM, Compasso e Notas de ritmo ficam vazios, para preencheres. Limpa os caracteres estragados, guarda tudo como texto (um título que pareça uma data não vira data) e, no fim, o botão **Copiar prompt para este ficheiro** copia o prompt já com o nome do ficheiro preenchido.
+  - **Enviar para o Google Drive (opcional):** em **Definições → Excel no Google Drive**, cada pessoa entra com a sua conta Google e escolhe a pasta («Escolher pasta») ou cria uma («Criar pasta nova»). A partir daí, «Gerar Excel» cria o ficheiro diretamente nessa pasta, sem o descarregar. Um ficheiro criado pela app nunca é substituído (o seguinte fica «Nome (2).xlsx»). Se o envio falhar, o Excel é descarregado para o aparelho. A sessão do Google dura 1 hora; depois disso, a app passa pelo Google ao gerar o Excel, volta sozinha e continua o envio.
   - **Shazam (iPhone):** o atalho «Shazam para a Drums» reconhece a música que está a tocar e junta uma linha `Artista - Título` a `iCloud Drive/Shortcuts/Shazam.txt` (na app Ficheiros em português, a pasta chama-se «Atalhos»); «Copiar Shazam» copia esse ficheiro. O botão **Colar do Shazam** lê a área de transferência, tira as repetidas (sem ligar a acentos nem maiúsculas; versões como «(Remix)» contam como outra música) e gera `Shazam DD-MM.xlsx`. Se a leitura for recusada ou vier vazia, dá para colar a lista na caixa e tocar em «Gerar Excel». Os dois atalhos instalam-se pelos links dessa página; os passos estão em «Como ligar cada aplicação».
   - **Spotify:** inicia sessão e lê as **músicas de que gostaste** ou uma playlist tua/colaborativa. Precisa de uma app gratuita em developer.spotify.com (Redirect URI `https://sense01.github.io/Musica/`, Client ID colado na app). A conta que cria essa app tem de ter Premium (regra do Spotify desde 2026).
   - **Apple Music:** a Apple não deixa ler playlists por ligação, por isso copia as músicas na app Música (Cmd+A, Cmd+C) e cola-as. No iPhone, podes usar um Atalho que copia a playlist.
@@ -144,6 +145,7 @@ Não há servidor próprio: tudo fica guardado no aparelho (definições, favori
 | Serviço | O que recebe | Quando |
 |---|---|---|
 | Google Drive | a chave de API e os pedidos dos ficheiros | sempre |
+| Google Drive (conta de cada pessoa) | o Excel; a app só acede à pasta escolhida e aos ficheiros que cria | ao gerar um Excel, se houver uma pasta escolhida em Definições |
 | lrclib.net | artista e título | letras online ligadas; análise das músicas ligada |
 | Deezer (análise) | artista e título, ids do Deezer | «Aleatório inteligente e playlists sugeridas» ligado |
 | Deezer, iTunes, MusicBrainz | artista e título (ou nome do artista) | capas online ligadas |
@@ -161,6 +163,14 @@ A **localização** só é usada se ligares o modo carro automático, só com a 
 ---
 
 ## Desenvolvimento
+
+### Entrada com o Google (uma vez, só para quem publica a app)
+
+O envio do Excel para o Drive precisa de um Client ID, na constante `GD_ID` do `index.html`. É público e serve para todos os utilizadores. No [Google Cloud Console](https://console.cloud.google.com/):
+
+1. Ativa a **Google Drive API** e a **Google Picker API**.
+2. Em **Google Auth Platform**, configura a app como **Externa**, junta o âmbito `drive.file` (não sensível) e publica-a (**Em produção**), para que qualquer pessoa possa entrar.
+3. Em **Clientes**, cria um cliente do tipo **Aplicação Web**, com a origem JavaScript `https://sense01.github.io` e o URI de redirecionamento `https://sense01.github.io/Musica/`.
 
 | Ficheiro | Para quê |
 |---|---|

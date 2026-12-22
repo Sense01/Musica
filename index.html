@@ -311,6 +311,7 @@ h1{font-size:28px}
 /* barra de estado translúcida do iPhone: faixa escura por trás do relógio (o texto da barra é sempre branco) */
 body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:#0a0a0b;z-index:45;pointer-events:none}
 @media(prefers-color-scheme:dark){body::before{background:var(--bg)}}
+.picker-dialog-bg{z-index:9998!important}.picker-dialog{z-index:9999!important}
 </style>
 </head>
 <body>
@@ -327,7 +328,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area
 </div>
 <script>
 // versão da app (o resumo das novidades e o ecrã de arranque usam-na)
-const APPV=64;
+const APPV=65;
 // Ecrã de arranque: completo na primeira abertura e depois de cada atualização; curto (~0,8 s) nas outras.
 // Sai quando a app estiver pronta (splashReady), com um mínimo por versão e um máximo de segurança de 5 s.
 (function(){var sp=document.getElementById('splash');if(!sp)return;
@@ -469,7 +470,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const st={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 // Cópia de segurança: guarda as preferências, favoritos, playlists, histórico e tempos de letra acertados num ficheiro.
 // Ficam de fora as caches (capas, fotos, letras, lista do Drive), que se voltam a buscar, e os tokens de sessão.
-const BK_SKIP=new Set(['covers','apics','lrc','meta','drive3','plog','sptok','spPend','spVer','covVer','offl','dlq','feat','arel']);
+const BK_SKIP=new Set(['covers','apics','lrc','meta','drive3','plog','sptok','spPend','gdtok','gdPend','spVer','covVer','offl','dlq','feat','arel']);
 function backupData(){const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!BK_SKIP.has(k))data[k]=localStorage.getItem(k)}return{app:'Drums',v:APPV,when:new Date().toISOString(),data}}
 function restoreData(o){if(!o||o.app!=='Drums'||!o.data||typeof o.data!=='object')return false;
   for(const[k,v]of Object.entries(o.data))if(typeof v==='string'&&!BK_SKIP.has(k))try{localStorage.setItem(k,v)}catch{}
@@ -501,9 +502,9 @@ let driveCool=0;const driveOk=()=>Date.now()>driveCool;
 let dlJob=null;const SIL='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
 // músicas guardadas no aparelho (até 100): tocam sem pedir nada ao Drive
 // Resumo da última atualização: aparece uma vez depois de atualizar, só com as novidades desta versão (mesmo que se salte várias)
-const NEWS=['O «Excel de uma playlist» sai agora com as colunas dos teus ficheiros: Título | Artista | Link YouTube (pesquisa) | BPM | Compasso | Notas de ritmo.',
-  'Cada música traz um link do YouTube em que podes tocar: o do próprio vídeo, se a lista já o tiver, ou o da pesquisa.',
-  'BPM, Compasso e Notas de ritmo ficam vazios para preencheres, e o Prompt de Download já conta com estas colunas.'];
+const NEWS=['O «Excel de uma playlist» pode ir direto para uma pasta do teu Google Drive, sem descarregar nada.',
+  'Em Definições › «Excel no Google Drive», entra com a tua conta Google e escolhe a pasta. Cada pessoa usa a sua.',
+  'Se o envio falhar, o ficheiro é descarregado para o aparelho, como antes.'];
 function showNews(){const seen=st.get('seenVer',0);if(seen>=APPV||$('#news'))return;
   if($('#splash')){setTimeout(showNews,300);return}  // espera que o ecrã de arranque saia
   if(!seen&&!localStorage.getItem('cfg')){st.set('seenVer',APPV);return}  // instalação nova: não há novidades a mostrar
@@ -669,6 +670,7 @@ function render(){
     <small>${SHZ.map(([f,n])=>'<a href="'+f+'" download style="color:var(--ac);display:block;padding:6px 0">Instalar atalho: '+n+'</a>').join('')}</small>
     <label>Nome do ficheiro</label><input class="q" id="xn" placeholder="Usa o nome da playlist" autocomplete="off" style="margin:0">
     <button class="btn" id="xg">Gerar Excel</button><div id="xm"></div><div id="xr"></div>
+    <small>${gdOn()?'Vai direto para a pasta «'+esc(cfg.gdFolder.name)+'» do teu Google Drive.':'Queres que vá direto para o teu Google Drive?'} <button data-v="set" style="background:none;border:0;padding:0;font:inherit;color:var(--ac);cursor:pointer">${gdOn()?'Mudar em Definições':'Escolhe a pasta em Definições'}</button></small>
     <details style="margin-top:16px"><summary style="color:var(--tx2);cursor:pointer">Como ligar cada aplicação</summary><small style="display:block;margin-top:8px;line-height:1.5">
     <b>Spotify</b> (uma vez): em developer.spotify.com › Dashboard cria uma app com a «Web API» e o Redirect URI <b>${esc(spRedir())}</b>, e cola o Client ID em baixo. A conta que cria a app precisa de Spotify Premium (regra do Spotify). Lê as músicas de que gostaste e as tuas playlists; as playlists de outras pessoas o Spotify não deixa ler.<br><br>
     <b>Apple Music</b>: a Apple não deixa ler playlists por ligação. No Mac, na app Música, abre a playlist (ex.: Favoritas), Cmd+A, Cmd+C e cola acima. No iPhone, um Atalho com «Encontrar música» (Playlist é Favoritas) e «Copiar para a área de transferência» faz o mesmo.<br><br>
@@ -715,8 +717,14 @@ function render(){
     ${manual.length?'<button class="btn alt" id="cl">Remover músicas avulsas</button>':''}
     <label style="margin-top:22px">Cópia de segurança</label><small>Guarda num ficheiro as definições, favoritos, playlists, histórico e os tempos de letra que acertaste. Útil antes de remover a app do ecrã principal: o iPhone apaga estes dados.</small>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn alt" id="bks">Guardar cópia</button><button class="btn alt" id="bkl">Repor cópia</button></div>
-    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 64 · Excel com links do YouTube</small></div>`;
+    <label style="margin-top:22px">Excel no Google Drive</label><small>Escolhe a pasta do teu Drive para onde a app envia os ficheiros criados em «Excel de uma playlist». Entras com a tua conta Google, e a app só tem acesso à pasta que escolheres e aos ficheiros que ela própria cria.</small>
+    <small id="gdm" role="status">${esc(gdStat())}</small>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn alt" id="gdp" style="margin:0">${gdOn()?'Mudar de pasta':'Escolher pasta'}</button><button class="btn alt" id="gdn" style="margin:0">Criar pasta nova</button>${gdOn()?'<button class="btn alt" id="gdx" style="margin:0">Deixar de enviar</button>':''}</div>
+    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 65 · Excel direto para o Google Drive</small></div>`;
     updCovStat();offStat();
+    $('#gdp').onclick=()=>gdDo({act:'pick'});
+    $('#gdn').onclick=()=>{const n=(prompt('Nome da pasta nova','Excel da Drums')||'').trim();if(n)gdDo({act:'new',name:n})};
+    if($('#gdx'))$('#gdx').onclick=()=>{cfg={...cfg,gdFolder:null,gdMail:''};st.set('cfg',cfg);st.set('gdtok',null);render()};
     $('#dlall').onclick=dlAll;$('#offx').onclick=()=>{if(Object.keys(offl).length||dqOn())offClear();else toast('Não há músicas guardadas')};
     $('#sm').onchange=e=>{cfg.smart=e.target.checked;st.set('cfg',cfg);$('#ens').textContent=cfg.smart?enStat():'';if(cfg.smart)enLoop()};
     $('#carAuto').onchange=e=>{cfg.carAuto=e.target.checked;st.set('cfg',cfg);if(cfg.carAuto){startCarWatch();toast('Modo carro automático ligado')}else{stopCarWatch();toast('Modo carro automático desligado')}};
@@ -873,14 +881,84 @@ async function plFetch(s){
   if(s.k==='yt')return ytAll(s.id);
   const tk=st.get('sptok',null);if(!tk||tk.exp<Date.now()){await spLogin({u:$('#xu').value,n:$('#xn').value});return null}
   return spAll(s,tk.t)}
-// gera e descarrega o .xlsx; `note` entra na mensagem final
-function xlSave(r,note=''){const rows=r.rows.map(t=>({title:cleanCell(t.title),artist:cleanCell(t.artist),link:t.link||''})).filter(t=>t.title);
+// ---- Enviar o Excel para o Google Drive: cada pessoa entra com a sua conta e escolhe a sua pasta.
+// Client ID da app no Google Cloud (é público, não é um segredo); o número antes do «-» é o do projeto.
+const GD_ID='';
+// drive.file: só a pasta escolhida e os ficheiros criados pela app
+const GD_SCOPE='https://www.googleapis.com/auth/drive.file',GD_DIR='application/vnd.google-apps.folder',XLSX='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const gdOn=()=>!!(cfg.gdFolder&&cfg.gdFolder.id);
+const gdStat=()=>gdOn()?'A enviar para «'+cfg.gdFolder.name+'»'+(cfg.gdMail?' ('+cfg.gdMail+')':'')+'.':'Nenhuma pasta escolhida: o Excel é descarregado para o aparelho.';
+const gdTok=()=>{const k=st.get('gdtok',null);return k&&k.exp>Date.now()?k.t:''};
+// Entrada na mesma janela (as janelas novas falham na app instalada no iPhone). O Google só dá o token por 1 hora e, sem servidor,
+// não há renovação; com a conta já autorizada, a volta ao Google é automática. `p` diz o que fazer no regresso.
+function gdLogin(p){const state=b64u(crypto.getRandomValues(new Uint8Array(12)));st.set('gdPend',{...p,state});
+  if((st.get('gdPend',null)||{}).state!==state)throw Error('Sem espaço no aparelho para guardar o pedido.');
+  location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:GD_ID,response_type:'token',redirect_uri:spRedir(),scope:GD_SCOPE,state,...(p.act==='xl'&&cfg.gdMail?{login_hint:cfg.gdMail}:{prompt:'select_account'})}))}
+async function gdReturn(){const q=new URLSearchParams(location.hash.slice(1)),p=st.get('gdPend',null);if(!q.has('state')||!(q.has('access_token')||q.has('error')))return;
+  history.replaceState(null,'',location.pathname);if(!p||q.get('state')!==p.state)return;
+  st.set('gdPend',null);
+  const ok=q.has('access_token')&&(q.get('scope')||'').split(' ').includes(GD_SCOPE);
+  if(ok)st.set('gdtok',{t:q.get('access_token'),exp:Date.now()+(+q.get('expires_in')||3600)*1000-60000});
+  go(p.act==='xl'?'xl':'set');
+  if(p.act==='xl'){$('#xn').value=p.name;try{await xlSave(p.r,p.note,ok?'':'A entrada na conta Google não foi concluída.',true)}catch(e){$('#xm').textContent=e.message}return}
+  const m=$('#gdm');if(m.scrollIntoView)m.scrollIntoView({block:'center'});
+  if(!ok){m.textContent='A entrada na conta Google não foi concluída.';return}
+  return gdDo(p)}
+async function gdApi(path,o={}){let r;
+  try{r=await fetch('https://www.googleapis.com/'+path,{...o,headers:{...o.headers,Authorization:'Bearer '+gdTok()},signal:AbortSignal.timeout?AbortSignal.timeout(60000):undefined})}
+  catch(e){throw Error(navigator.onLine===false?'Sem internet.':'O Google Drive não respondeu.')}
+  const j=await r.json().catch(()=>({}));if(r.ok)return j;
+  if(r.status===401){st.set('gdtok',null);throw Object.assign(Error('A sessão do Google expirou.'),{auth:true})}
+  throw Error(r.status===404?'A pasta já não existe ou a app não tem acesso a ela. Escolhe-a outra vez em Definições.':'Google Drive: '+(j.error&&j.error.message||'HTTP '+r.status))}
+// guarda a pasta só depois de confirmar que a app consegue criar ficheiros nela
+async function gdUse(id){const f=await gdApi('drive/v3/files/'+encodeURIComponent(id)+'?supportsAllDrives=true&fields=id,name,capabilities(canAddChildren)');
+  if(!f.capabilities||!f.capabilities.canAddChildren)throw Error('Não tens permissão para criar ficheiros nessa pasta.');
+  let mail='';try{mail=(await gdApi('drive/v3/about?fields=user(emailAddress)')).user.emailAddress||''}catch(e){}
+  cfg={...cfg,gdFolder:{id:f.id,name:f.name},gdMail:mail};st.set('cfg',cfg);if(view==='set')render();toast('Pasta «'+f.name+'» escolhida')}
+async function gdDo(p){const say=t=>{const m=$('#gdm');if(m)m.textContent=t};
+  try{if(!gdTok()){say('A abrir o Google…');gdLogin(p);return}
+    if(p.act==='new'){say('A criar a pasta…');await gdUse((await gdApi('drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:p.name,mimeType:GD_DIR})})).id);return}
+    say('A abrir as tuas pastas…');await gdPicker();say('Escolhe a pasta na janela do Google.');
+    const K=google.picker,v=new K.DocsView(K.ViewId.FOLDERS).setIncludeFolders(true).setSelectFolderEnabled(true).setMimeTypes(GD_DIR);
+    new K.PickerBuilder().addView(v).setOAuthToken(gdTok()).setAppId(GD_ID.split('-')[0]).setOrigin(location.origin).setLocale('pt-PT').setTitle('Escolhe a pasta para os Excel')
+      .setCallback(d=>{if(d.action===K.Action.CANCEL)say(gdStat());else if(d.action===K.Action.PICKED)gdUse(d.docs[0].id).catch(e=>say(e.message))}).build().setVisible(true)}
+  catch(e){say(e.message)}}
+// janela oficial do Google para escolher pastas; só é carregada quando é precisa
+const gdPicker=()=>new Promise((ok,no)=>{const bad=()=>no(Error('Não foi possível abrir a janela do Google. Tenta outra vez ou usa «Criar pasta nova».'));
+  const go=()=>gapi.load('picker',{callback:ok,onerror:bad});if(window.gapi)return go();
+  const s=document.createElement('script');s.src='https://apis.google.com/js/api.js';s.onload=go;s.onerror=()=>{s.remove();bad()};document.head.appendChild(s)});
+// cria o ficheiro; nunca substitui outro: se a app já criou um com esse nome, junta (2), (3)…
+async function gdUpload(name,blob){const dir=cfg.gdFolder.id,used=new Set();let tok='';
+  do{const j=await gdApi('drive/v3/files?'+new URLSearchParams({q:"'"+dir+"' in parents and trashed=false",fields:'nextPageToken,files(name)',pageSize:'1000',supportsAllDrives:'true',includeItemsFromAllDrives:'true',...(tok?{pageToken:tok}:{})}));
+    (j.files||[]).forEach(f=>used.add(f.name));tok=j.nextPageToken}while(tok);
+  let n=name;for(let i=2;used.has(n+'.xlsx');i++)n=name+' ('+i+')';
+  const b='drums'+b64u(crypto.getRandomValues(new Uint8Array(12)));
+  const f=await gdApi('upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,webViewLink',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},
+    body:new Blob(['--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:n+'.xlsx',parents:[dir],mimeType:XLSX})+'\r\n--'+b+'\r\nContent-Type: '+XLSX+'\r\n\r\n',blob,'\r\n--'+b+'--'])});
+  return{name:n,url:f.webViewLink||''}}
+let xlBusy=false;
+// gera o .xlsx e envia-o para o Drive (se houver pasta escolhida) ou descarrega-o; `note` entra na mensagem final.
+// `err`: motivo para nem tentar o envio. `back`: já voltámos do Google, não pedir a entrada outra vez.
+async function xlSave(r,note='',err='',back=false){const rows=r.rows.map(t=>({title:cleanCell(t.title),artist:cleanCell(t.artist),link:t.link||''})).filter(t=>t.title);
   if(!rows.length)throw Error('Não encontrei músicas nesta lista.');
-  const name=xlName($('#xn').value||r.title),a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob(zipStore(xlsxFiles(rows)),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name+'.xlsx';
-  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
-  $('#xm').textContent=rows.length+(rows.length===1?' música':' músicas')+' em «'+name+'.xlsx»'+note+'. Guarda-o na pasta Referências Musica do Mac.';
-  $('#xr').innerHTML='<button class="btn alt" id="xp" style="margin-top:10px">Copiar prompt para este ficheiro</button>';
+  let name=xlName($('#xn').value||r.title),sent=null;
+  const blob=new Blob(zipStore(xlsxFiles(rows)),{type:XLSX});
+  if(gdOn()&&!err){if(xlBusy)return;
+    const login=()=>{$('#xm')&&($('#xm').textContent='A abrir o Google…');gdLogin({act:'xl',name,note,r:{title:r.title,rows}})};
+    xlBusy=true;$('#xm').textContent='A enviar para o Google Drive…';
+    try{if(!gdTok()&&!back){login();return}
+      sent=await gdUpload(name,blob);name=sent.name}
+    catch(e){err=e.message;if(e.auth&&!back)try{login();return}catch(x){err=x.message}}
+    finally{xlBusy=false}}
+  if(!sent){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name+'.xlsx';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+  if(view!=='xl'){toast(sent?'«'+name+'.xlsx» está no Google Drive':'Envio para o Drive não confirmado: o Excel foi descarregado');return}
+  const n=rows.length+(rows.length===1?' música':' músicas')+' em «'+name+'.xlsx»'+note;
+  $('#xm').textContent=sent?n+'. Guardado na pasta «'+cfg.gdFolder.name+'» do Google Drive.'
+    :err?n+'. Não consegui confirmar o envio para o Google Drive, por isso descarreguei o ficheiro. '+err
+    :n+'. Guarda-o na pasta Referências Musica do Mac.';
+  const link=sent&&/^https:\/\/(?:docs|drive)\.google\.com\//.test(sent.url)?'<a class="btn alt" href="'+esc(sent.url)+'" target="_blank" rel="noopener" style="display:inline-block;margin:10px 8px 0 0;text-decoration:none">Abrir no Drive</a>':'';
+  $('#xr').innerHTML=link+'<button class="btn alt" id="xp" style="margin-top:10px">Copiar prompt para este ficheiro</button>';
   $('#xp').onclick=()=>copyText(YT_PROMPT.replace('[NOME_DO_FICHEIRO]',name).replace('[NOME_DA_SUBPASTA]',name)).then(ok=>toast(ok?'Prompt copiado':'Não foi possível copiar'))}
 // ---- Shazam: o atalho «Copiar Shazam» deixa na área de transferência uma linha «Artista - Título» por música reconhecida
 const SHZ=[['atalhos/shazam-para-a-drums.shortcut','Shazam para a Drums'],['atalhos/copiar-shazam.shortcut','Copiar Shazam']];
@@ -888,18 +966,18 @@ const SHZ=[['atalhos/shazam-para-a-drums.shortcut','Shazam para a Drums'],['atal
 const shzKey=t=>[t.artist,t.title].map(x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()).join('|');
 function shzRun(txt){const all=parseList(txt),seen=new Set(),rows=all.filter(t=>{const k=shzKey(t);return !seen.has(k)&&seen.add(k)}),rep=all.length-rows.length;
   const d=new Date(),p=n=>String(n).padStart(2,'0');
-  xlSave({title:'Shazam '+p(d.getDate())+'-'+p(d.getMonth()+1),rows},rep===1?' (1 repetida tirada)':' ('+rep+' repetidas tiradas)')}
-async function shzPaste(){const m=$('#xm');$('#xr').innerHTML='';m.textContent='';let txt='';
+  return xlSave({title:'Shazam '+p(d.getDate())+'-'+p(d.getMonth()+1),rows},rep===1?' (1 repetida tirada)':' ('+rep+' repetidas tiradas)')}
+async function shzPaste(){if(xlBusy)return;const m=$('#xm');$('#xr').innerHTML='';m.textContent='';let txt='';
   try{txt=await navigator.clipboard.readText()}catch(e){}  // no iPhone, recusar o «Colar» do sistema cai aqui
   if(view!=='xl')return;
   if(!parseList(txt||'').some(t=>t.artist)){m.textContent='Corre primeiro o atalho Copiar Shazam';const x=$('#xt');x.dataset.shz='1';x.focus();return}
-  try{shzRun(txt)}catch(e){m.textContent=e.message}}
-async function xlRun(){const m=$('#xm'),u=$('#xu').value.trim(),txt=$('#xt').value;$('#xr').innerHTML='';m.textContent='A ler a playlist…';
+  try{await shzRun(txt)}catch(e){m.textContent=e.message}}
+async function xlRun(){if(xlBusy)return;const m=$('#xm'),u=$('#xu').value.trim(),txt=$('#xt').value;$('#xr').innerHTML='';m.textContent='A ler a playlist…';
   try{let r;
     if(u){const s=plSource(u);if(!s)throw Error('Não reconheço esta ligação. Usa uma do Spotify, Apple Music, YouTube, YouTube Music ou Deezer.');r=await plFetch(s);if(!r)return}
-    else if(txt.trim()){if($('#xt').dataset.shz&&!txt.includes('\t'))return shzRun(txt);r={title:'',rows:parseList(txt)}}
+    else if(txt.trim()){if($('#xt').dataset.shz&&!txt.includes('\t'))return await shzRun(txt);r={title:'',rows:parseList(txt)}}
     else throw Error('Cola a ligação da playlist ou a lista copiada.');
-    xlSave(r)}
+    await xlSave(r)}
   catch(e){m.textContent=e&&e.message||'Não foi possível ler a playlist.'}}
 function doImport(raw){
   const m=$('#msg');
@@ -1848,7 +1926,7 @@ function sugCard(p){const xs=p.ids.map(i=>songs.find(y=>y.id===i)).filter(Boolea
 
 build();songs.forEach(adoptKey);render();ui();restore();if(window.splashReady)splashReady();setTimeout(showNews,700);loadTags();loadCovers();startCarWatch();  // biblioteca desenhada: o ecrã de arranque pode sair
 if(cfg.key&&cfg.folder)sync(drive.length>0);
-spReturn();
+spReturn();gdReturn();
 offCheck();if(dq.ids.length)setTimeout(dqPump,4000);  // downloads que ficaram a meio: retoma
 enT=setTimeout(enLoop,15000);setInterval(()=>{if(!enBusy)enLoop()},10*60000);
 setInterval(()=>{if(document.visibilityState==='visible')sync(true)},60000);

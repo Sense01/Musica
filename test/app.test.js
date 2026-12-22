@@ -7,7 +7,7 @@ const {JSDOM}=require('jsdom');
 const {indexedDB}=require('fake-indexeddb');
 
 const ROOT=path.join(__dirname,'..');
-const HTML=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
+const HTML=fs.readFileSync(path.join(ROOT,'index.html'),'utf8').replace(/const GD_ID='[^']*'/,"const GD_ID='123-teste.apps.googleusercontent.com'");
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
 // Abre a app. `deezer` responde às pesquisas JSONP do Deezer; `fetch` trata dos outros pedidos.
@@ -517,6 +517,71 @@ print(json.dumps([[x.value for x in s[1]],s['A1'].font.b,c.value,c.hyperlink.tar
   fs.rmSync(path.dirname(f),{recursive:true});assert.equal(r.status,0,r.stderr);
   const u=YTS+'Arag%C3%A3o+Viver';
   assert.deepEqual(JSON.parse(r.stdout),[['Título','Artista','Link YouTube (pesquisa)','BPM','Compasso','Notas de ritmo'],false,u,u,'FF0000FF','2026-02-04','s',[null,null,null]]);
+});
+
+// ---- Excel para o Google Drive: a conta e a pasta são de cada pessoa
+const DIR='PASTA0123456789abc',GDCFG={gdFolder:{id:DIR,name:'Listas'},gdMail:'eu@example.com'},GDTOK={t:'TOK',exp:Date.now()+3e6};
+const SCOPE='https://www.googleapis.com/auth/drive.file';
+// Drive simulado: guarda os ficheiros criados; `fail(u)` pode devolver um código de erro
+function fakeDrive(fail=()=>0){const files=[],seen=[];
+  const res=(status,j)=>({ok:status<400,status,json:async()=>j});
+  return{files,seen,fetch:async(u,o={})=>{seen.push([u,o]);const c=fail(u);if(c)return res(c,{error:{message:'erro '+c}});
+    if(/\/upload\//.test(u)){const t=Buffer.from(await o.body.arrayBuffer()),b=o.headers['Content-Type'].split('boundary=')[1],i=t.indexOf('PK\x03\x04');
+      const meta=JSON.parse(t.subarray(0,i).toString().split('\r\n\r\n')[1].split('\r\n--')[0]);
+      files.push({...meta,data:t.subarray(i,t.length-('\r\n--'+b+'--').length)});return res(200,{id:'n',webViewLink:'https://docs.google.com/spreadsheets/d/x/edit'})}
+    if(/\/about\?/.test(u))return res(200,{user:{emailAddress:'eu@example.com'}});
+    if(/\/files\?fields=id$/.test(u)&&o.method==='POST'){files.dir=JSON.parse(o.body);return res(200,{id:'NOVA'})}
+    if(/\/files\/[^?]+\?/.test(u))return res(200,{id:u.match(/files\/([^?]+)/)[1],name:files.dir?files.dir.name:'Listas',capabilities:{canAddChildren:true}});
+    return res(200,{files:files.map(f=>({name:f.name}))})}}}
+const gera=(w,txt='Aragão - Viver',n='Fado')=>{w.eval("go('xl')");w.document.querySelector('#xt').value=txt;w.document.querySelector('#xn').value=n;w.document.querySelector('#xg').click()};
+const ls=(w,k)=>JSON.parse(w.localStorage.getItem(k));
+
+test('drive: com pasta escolhida, cria o Excel nela sem descarregar e não substitui um com o mesmo nome',async()=>{
+  const d=fakeDrive(),{w,blobs}=bootXl({store:{cfg:GDCFG,gdtok:GDTOK},fetch:d.fetch});
+  gera(w);w.document.querySelector('#xg').click();await wait(150);  // dois toques seguidos: um só envio
+  assert.equal(d.files.length,1);assert.equal(blobs.length,0);
+  assert.deepEqual([d.files[0].name,d.files[0].parents],['Fado.xlsx',[DIR]]);
+  assert.ok(d.seen.every(([u,o])=>o.headers.Authorization==='Bearer TOK'));
+  assert.equal(cells((await unzip(new (require('buffer').Blob)([d.files[0].data])))['xl/worksheets/sheet1.xml'])[1].A,'Viver');
+  assert.match(w.document.querySelector('#xm').textContent,/1 música em «Fado\.xlsx»\. Guardado na pasta «Listas»/);
+  assert.equal(w.document.querySelector('#xr a').href,'https://docs.google.com/spreadsheets/d/x/edit');
+  w.document.querySelector('#xg').click();await wait(150);
+  assert.deepEqual(d.files.map(f=>f.name),['Fado.xlsx','Fado (2).xlsx']);
+});
+
+test('drive: se o envio falhar, descarrega o ficheiro e diz porquê',async()=>{
+  for(const [c,why] of [[404,/Escolhe-a outra vez/],[403,/erro 403/]]){
+    const d=fakeDrive(()=>c),{w,blobs}=bootXl({store:{cfg:GDCFG,gdtok:GDTOK},fetch:d.fetch});gera(w);await wait(100);
+    assert.equal(blobs.name,'Fado.xlsx');assert.match(w.document.querySelector('#xm').textContent,why)}
+  const {w,blobs}=bootXl({store:{cfg:GDCFG,gdtok:GDTOK}});gera(w);await wait(100);
+  assert.equal(blobs.name,'Fado.xlsx');assert.match(w.document.querySelector('#xm').textContent,/não respondeu/);
+});
+
+const hash=(w,o)=>w.history.replaceState(null,'','/Musica/#'+new URLSearchParams(o));
+test('drive: sem sessão (ou expirada), guarda o Excel, passa pelo Google e envia no regresso',async()=>{
+  for(const [gdtok,fail] of [[{t:'V',exp:1},()=>0],[GDTOK,()=>401]]){
+    const a=bootXl({store:{cfg:GDCFG,gdtok},fetch:fakeDrive(fail).fetch});gera(a.w);await wait(100);
+    const p=ls(a.w,'gdPend');assert.equal(p.act,'xl');assert.equal(p.r.rows[0].title,'Viver');assert.equal(a.blobs.length,0);
+    const back=async h=>{const d=fakeDrive();const w=boot({store:{cfg:GDCFG,gdPend:p},fetch:d.fetch,setup(w){hash(w,h);w.HTMLAnchorElement.prototype.click=function(){d.down=this.download}}});await wait(150);return{w,d}};
+    const ok=await back({state:p.state,access_token:'NOVO',expires_in:'3599',scope:SCOPE});
+    assert.equal(ok.d.files[0].name,'Fado.xlsx');assert.equal(ls(ok.w,'gdtok').t,'NOVO');assert.equal(ok.w.location.hash,'');assert.equal(ls(ok.w,'gdPend'),null);
+    const no=await back({state:p.state,error:'access_denied'});
+    assert.equal(no.d.files.length,0);assert.equal(no.d.down,'Fado.xlsx');assert.match(no.w.document.querySelector('#xm').textContent,/não foi concluída/);
+    const mau=await back({state:'outro',access_token:'X',scope:SCOPE});assert.equal(mau.d.seen.length,0);assert.equal(ls(mau.w,'gdtok'),null);  // resposta que a app não pediu
+  }
+});
+
+test('drive: escolher a pasta na janela do Google, criar uma nova e deixar de enviar',async()=>{
+  const d=fakeDrive();let cb,app;const {w}=bootXl({store:{gdtok:GDTOK},fetch:d.fetch});const $=s=>w.document.querySelector(s);
+  const chain=o=>new Proxy(o,{get:(t,k)=>k in t?t[k]:(v=>{if(k==='setCallback')cb=v;if(k==='setAppId')app=v;return chain(t)})});
+  w.gapi={load:(n,o)=>o.callback()};w.google={picker:{Action:{CANCEL:'cancel',PICKED:'picked'},ViewId:{FOLDERS:'f'},DocsView:function(){return chain({})},PickerBuilder:function(){return chain({build:()=>({setVisible(){}})})}}};
+  w.eval("go('set')");assert.match($('#gdm').textContent,/Nenhuma pasta/);assert.equal($('#gdx'),null);
+  $('#gdp').click();await wait(50);assert.equal(app,'123');cb({action:'picked',docs:[{id:DIR}]});await wait(50);
+  assert.deepEqual(ls(w,'cfg').gdFolder,{id:DIR,name:'Listas'});assert.match($('#gdm').textContent,/«Listas» \(eu@example\.com\)/);
+  w.prompt=()=>'Drums <1>';$('#gdn').click();await wait(50);
+  assert.equal(ls(w,'cfg').gdFolder.id,'NOVA');assert.match($('#gdm').textContent,/Drums <1>/);
+  $('#gdx').click();assert.equal(ls(w,'cfg').gdFolder,null);assert.equal(ls(w,'gdtok'),null);
+  assert.ok(!('gdtok' in w.eval('backupData()').data));  // a sessão nunca vai na cópia de segurança
 });
 
 // área de transferência simulada: `read` devolve o texto ou rejeita
