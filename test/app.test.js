@@ -426,7 +426,11 @@ async function unzip(blob){const u=new Uint8Array(await blob.arrayBuffer()),dv=n
   while(dv.getUint32(p,true)===0x04034b50){const sz=dv.getUint32(p+18,true),nl=dv.getUint16(p+26,true),el=dv.getUint16(p+28,true);
     const name=new TextDecoder().decode(u.slice(p+30,p+30+nl));out[name]=new TextDecoder().decode(u.slice(p+30+nl+el,p+30+nl+el+sz));p+=30+nl+el+sz}
   return out}
-const cells=xml=>[...xml.matchAll(/<row r="(\d+)">(.*?)<\/row>/g)].map(m=>[...m[2].matchAll(/<c r="([A-C])\d+"[^>]*><is><t[^>]*>(.*?)<\/t>/g)].reduce((o,c)=>(o[c[1]]=c[2],o),{}));
+const cells=xml=>[...xml.matchAll(/<row r="(\d+)">(.*?)<\/row>/g)].map(m=>[...m[2].matchAll(/<c r="([A-F])\d+"[^>]*><is><t[^>]*>(.*?)<\/t>/g)].reduce((o,c)=>(o[c[1]]=c[2],o),{}));
+// hiperligações da folha: {célula: destino}
+const links=z=>{const rel=Object.fromEntries([...z['xl/worksheets/_rels/sheet1.xml.rels'].matchAll(/Id="(\w+)"[^>]*Target="([^"]*)" TargetMode="External"/g)].map(m=>[m[1],m[2]]));
+  return Object.fromEntries([...z['xl/worksheets/sheet1.xml'].matchAll(/<hyperlink ref="(\w+)" r:id="(\w+)"\/>/g)].map(m=>[m[1],rel[m[2]]]))};
+const YTS='https://www.youtube.com/results?search_query=';
 function bootXl(opts){const blobs=[];const w=boot({...opts,setup(w){w.URL.createObjectURL=b=>{blobs.push(b);return 'blob:x'};w.URL.revokeObjectURL=()=>{};w.HTMLAnchorElement.prototype.click=function(){blobs.name=this.download}}});return{w,blobs}}
 
 test('excel: regras do prompt (colunas, caracteres estragados, datas ficam texto, zip válido)',async()=>{
@@ -443,17 +447,23 @@ test('excel: regras do prompt (colunas, caracteres estragados, datas ficam texto
   assert.equal(k('https://www.deezer.com/pt/playlist/908622995'),'dz');
 });
 
-test('excel: playlist do Deezer gera o .xlsx com Título | Artista',async()=>{
-  const {w,blobs}=bootXl({deezer:(q,p)=>/tracks/.test(p)?[dz('Ana Moura','Desfado'),dz('Artista X','2026-02-04 00:00:00'),{title:'Fado\u0092s',artist:{name:'Mariza'}}]:[]});
+test('excel: playlist do Deezer gera o .xlsx com as 6 colunas e o link de pesquisa clicável',async()=>{
+  const {w,blobs}=bootXl({deezer:(q,p)=>/tracks/.test(p)?[dz('Aragão','Viver'),dz('Artista X','2026-02-04 00:00:00'),{title:'Fado\u0092s & "+1"',artist:{name:'Mariza'}}]:[]});
   w.eval("go('xl')");w.document.querySelector('#xu').value='https://www.deezer.com/pt/playlist/123';w.document.querySelector('#xn').value='Fado';
   w.document.querySelector('#xg').click();await wait(200);
   assert.equal(blobs.name,'Fado.xlsx');assert.match(w.document.querySelector('#xm').textContent,/3 músicas/);
   const z=await unzip(blobs[0]);fs.writeFileSync('/tmp/drums-test.xlsx',Buffer.from(await blobs[0].arrayBuffer()));
   const rows=cells(z['xl/worksheets/sheet1.xml']);
-  assert.deepEqual(rows[0],{A:'Título',B:'Artista',C:'Link YouTube (opcional)'});
-  assert.deepEqual(rows[1],{A:'Desfado',B:'Ana Moura'});
+  assert.deepEqual(rows[0],{A:'Título',B:'Artista',C:'Link YouTube (pesquisa)',D:'BPM',E:'Compasso',F:'Notas de ritmo'});
+  assert.deepEqual(rows[1],{A:'Viver',B:'Aragão',C:YTS+'Arag%C3%A3o+Viver'});   // BPM, Compasso e Notas vazios
   assert.equal(rows[2].A,'2026-02-04 00:00:00');   // texto, não data
-  assert.equal(rows[3].A,"Fado's");
+  assert.equal(rows[3].A,"Fado's &amp; \"+1\"");
+  assert.equal(rows[3].C,YTS+"Mariza+Fado's+%26+%22%2B1%22");
+  assert.deepEqual(links(z),{C2:rows[1].C,C3:rows[2].C,C4:rows[3].C});
+  // cabeçalho sem negrito; só os links têm o estilo de letra azul
+  const sheet=z['xl/worksheets/sheet1.xml'];assert.doesNotMatch(z['xl/styles.xml'],/<b\/>/);assert.match(z['xl/styles.xml'],/<color rgb="FF0000FF"\/>/);
+  assert.deepEqual([...sheet.matchAll(/<c r="(\w+)"[^>]* s="1"/g)].map(m=>m[1]),['C2','C3','C4']);
+  assert.equal((sheet.match(/<col /g)||[]).length,6);
   // o botão seguinte copia o prompt com o nome do ficheiro preenchido
   let copied='';Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async t=>{copied=t}},configurable:true});
   w.document.querySelector('#xp').click();await wait(20);
@@ -470,7 +480,7 @@ test('excel: Spotify (músicas de que gostei) com sessão iniciada',async()=>{
   assert.equal(seen[0][0],'https://api.spotify.com/v1/me/tracks?limit=50');assert.equal(seen[0][1],'Bearer TOK');
   assert.equal(blobs.name,'Favoritas Spotify.xlsx');
   const rows=cells((await unzip(blobs[0]))['xl/worksheets/sheet1.xml']);
-  assert.deepEqual(rows.slice(1),[{A:'Song A',B:'A1, A2'},{A:'Song B',B:'B1'}]);
+  assert.deepEqual(rows.slice(1),[{A:'Song A',B:'A1, A2',C:YTS+'A1%2C+A2+Song+A'},{A:'Song B',B:'B1',C:YTS+'B1+Song+B'}]);
 });
 
 test('excel: YouTube preenche o link e separa «Artista - Título»',async()=>{
@@ -480,8 +490,33 @@ test('excel: YouTube preenche o link e separa «Artista - Título»',async()=>{
              {snippet:{title:'Pós (Ao Vivo)',videoOwnerChannelTitle:'Felipe & Rodrigo - Topic',resourceId:{videoId:'def'}}}]}})});
   w.eval("go('xl')");w.document.querySelector('#xu').value='https://music.youtube.com/playlist?list=PLx';w.document.querySelector('#xg').click();await wait(200);
   assert.equal(blobs.name,'Gostos 2026.xlsx');
-  const rows=cells((await unzip(blobs[0]))['xl/worksheets/sheet1.xml']);
+  const z=await unzip(blobs[0]),rows=cells(z['xl/worksheets/sheet1.xml']);
+  assert.deepEqual(links(z),{C2:'https://www.youtube.com/watch?v=abc',C3:'https://www.youtube.com/watch?v=def'});
   assert.deepEqual(rows.slice(1),[{A:'Envolver',B:'Anitta',C:'https://www.youtube.com/watch?v=abc'},{A:'Pós (Ao Vivo)',B:'Felipe &amp; Rodrigo',C:'https://www.youtube.com/watch?v=def'}]);
+});
+
+test('excel: lista colada usa o link direto de vídeo, se a linha o tiver, e senão o de pesquisa',async()=>{
+  const run=async txt=>{const {w,blobs}=bootXl();w.eval("go('xl')");w.document.querySelector('#xt').value=txt;w.document.querySelector('#xg').click();await wait(100);
+    const z=await unzip(blobs[0]),rows=cells(z['xl/worksheets/sheet1.xml']).slice(1);assert.deepEqual(Object.values(links(z)),rows.map(r=>r.C));return rows};
+  assert.deepEqual(await run('Ana Moura - Desfado - https://youtu.be/abc?t=3\nMariza - Chuva\nSó Título\ud800'),
+    [{A:'Desfado',B:'Ana Moura',C:'https://youtu.be/abc?t=3'},{A:'Chuva',B:'Mariza',C:YTS+'Mariza+Chuva'},{A:'Só Título',C:YTS+'S%C3%B3+T%C3%ADtulo'}]);
+  // colado de um destes Excel
+  assert.deepEqual(await run('Título\tArtista\tLink YouTube (pesquisa)\tBPM\nViver\tAragão\thttps://www.youtube.com/watch?v=x-1&list=PL\t90\nHalo\tBeyoncé\t'+YTS+'x\t'),
+    [{A:'Viver',B:'Aragão',C:'https://www.youtube.com/watch?v=x-1&amp;list=PL'},{A:'Halo',B:'Beyoncé',C:YTS+'Beyonc%C3%A9+Halo'}]);
+});
+
+// com o openpyxl instalado, confirma que um leitor a sério abre o ficheiro e vê a hiperligação
+const PY=require('child_process').spawnSync('python3',['-c','import openpyxl']).status===0;
+test('excel: o openpyxl abre o ficheiro e o C2 tem hiperligação',{skip:!PY&&'openpyxl não instalado'},async()=>{
+  const {w,blobs}=bootXl();w.eval("go('xl')");w.document.querySelector('#xt').value='Aragão - Viver\nX - 2026-02-04';w.document.querySelector('#xg').click();await wait(100);
+  const f=path.join(fs.mkdtempSync(path.join(require('os').tmpdir(),'drums-')),'t.xlsx');fs.writeFileSync(f,Buffer.from(await blobs[0].arrayBuffer()));
+  const r=require('child_process').spawnSync('python3',['-c',`import sys,json,openpyxl
+s=openpyxl.load_workbook(sys.argv[1]).active
+c=s['C2']
+print(json.dumps([[x.value for x in s[1]],s['A1'].font.b,c.value,c.hyperlink.target,c.font.color.rgb,s['A3'].value,s['A3'].data_type,[s[k+'2'].value for k in 'DEF']]))`,f],{encoding:'utf8'});
+  fs.rmSync(path.dirname(f),{recursive:true});assert.equal(r.status,0,r.stderr);
+  const u=YTS+'Arag%C3%A3o+Viver';
+  assert.deepEqual(JSON.parse(r.stdout),[['Título','Artista','Link YouTube (pesquisa)','BPM','Compasso','Notas de ritmo'],false,u,u,'FF0000FF','2026-02-04','s',[null,null,null]]);
 });
 
 // área de transferência simulada: `read` devolve o texto ou rejeita
@@ -493,7 +528,7 @@ test('shazam: 5 linhas com 2 repetidas dão um Excel com 3 músicas',async()=>{
   w.eval("go('xl')");w.document.querySelector('#xz').click();await wait(100);
   assert.equal(blobs.name,hoje()+'.xlsx');
   const rows=cells((await unzip(blobs[0]))['xl/worksheets/sheet1.xml']);
-  assert.deepEqual(rows.slice(1),[{A:'Halo',B:'Beyoncé'},{A:'Escapism (Remix)',B:'Raye'},{A:'Escapism',B:'Raye'}]);  // o remix não é repetida
+  assert.deepEqual(rows.slice(1),[{A:'Halo',B:'Beyoncé',C:YTS+'Beyonc%C3%A9+Halo'},{A:'Escapism (Remix)',B:'Raye',C:YTS+'Raye+Escapism+(Remix)'},{A:'Escapism',B:'Raye',C:YTS+'Raye+Escapism'}]);  // o remix não é repetida
   const m=w.document.querySelector('#xm').textContent;assert.match(m,/^3 músicas/);assert.match(m,/2 repetidas/);
   assert.equal(w.document.querySelector('#xp').textContent,'Copiar prompt para este ficheiro');
 });

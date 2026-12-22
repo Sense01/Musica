@@ -3,7 +3,7 @@ Olá! Quero descarregar músicas de referência para estudar ritmos, usando o yt
 PASTA E FICHEIRO
 - Pasta no meu Mac: ~/Desktop/Referências Musica  (se não estiver ligada, pede-me acesso)
 - Lista de músicas: [NOME_DO_FICHEIRO].xlsx dentro dessa pasta
-- Colunas: Título | Artista | Link YouTube (opcional)
+- Colunas: Título | Artista | Link YouTube (pesquisa) | BPM | Compasso | Notas de ritmo
 - Guarda os MP3 numa subpasta nova: Musicas/[NOME_DA_SUBPASTA]
 
 COMO FAZER
@@ -11,8 +11,9 @@ COMO FAZER
    "pip install --user yt-dlp" se faltar. O ffmpeg já lá está.
 2. Antes de começar, pede logo autorização para apagar na pasta, para o yt-dlp
    conseguir remover os .webm temporários depois de converter.
-3. Para cada linha: se a coluna Link tiver um link de vídeo direto (watch?v= ou youtu.be),
-   usa-o. Caso contrário, pesquisa "ytsearch1:Artista Título".
+3. Para cada linha, vê a coluna Link YouTube (pesquisa).
+   Se o link for de pesquisa (results?search_query=), pesquisa tu com ytsearch1; se for um link direto de vídeo (watch?v= ou youtu.be), usa-o. Não mexas nas colunas BPM/Compasso/Notas de ritmo.
+   A pesquisa é "ytsearch1:Artista Título".
    Prefere a versão de estúdio/áudio oficial; evita 'live', 'cover' e 'karaoke'
    (a não ser que o próprio título do Excel diga "Ao Vivo" ou "Live").
    Formato: MP3, melhor qualidade (-x --audio-format mp3 --audio-quality 0 --no-playlist).

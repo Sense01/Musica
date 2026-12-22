@@ -327,7 +327,7 @@ body::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area
 </div>
 <script>
 // versão da app (o resumo das novidades e o ecrã de arranque usam-na)
-const APPV=63;
+const APPV=64;
 // Ecrã de arranque: completo na primeira abertura e depois de cada atualização; curto (~0,8 s) nas outras.
 // Sai quando a app estiver pronta (splashReady), com um mínimo por versão e um máximo de segurança de 5 s.
 (function(){var sp=document.getElementById('splash');if(!sp)return;
@@ -501,8 +501,9 @@ let driveCool=0;const driveOk=()=>Date.now()>driveCool;
 let dlJob=null;const SIL='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
 // músicas guardadas no aparelho (até 100): tocam sem pedir nada ao Drive
 // Resumo da última atualização: aparece uma vez depois de atualizar, só com as novidades desta versão (mesmo que se salte várias)
-const NEWS=['«Colar do Shazam», em «Excel de uma playlist»: as músicas que reconheceste no iPhone passam para um Excel com um toque, já sem repetidas.',
-  'Os dois atalhos do Shazam instalam-se a partir da app, e em «Como ligar cada aplicação» tens os passos todos.'];
+const NEWS=['O «Excel de uma playlist» sai agora com as colunas dos teus ficheiros: Título | Artista | Link YouTube (pesquisa) | BPM | Compasso | Notas de ritmo.',
+  'Cada música traz um link do YouTube em que podes tocar: o do próprio vídeo, se a lista já o tiver, ou o da pesquisa.',
+  'BPM, Compasso e Notas de ritmo ficam vazios para preencheres, e o Prompt de Download já conta com estas colunas.'];
 function showNews(){const seen=st.get('seenVer',0);if(seen>=APPV||$('#news'))return;
   if($('#splash')){setTimeout(showNews,300);return}  // espera que o ecrã de arranque saia
   if(!seen&&!localStorage.getItem('cfg')){st.set('seenVer',APPV);return}  // instalação nova: não há novidades a mostrar
@@ -660,7 +661,7 @@ function render(){
     $('#yt').onclick=()=>{const tr=parseList($('#it').value);if(!tr.length){$('#msg').textContent='Escolhe um ficheiro ou cola a lista primeiro.';return}
       saveCsv(tr,'favoritas_youtube.csv');$('#msg').textContent=tr.length+' links gerados. O ficheiro abre no Excel, Numbers ou Folhas de cálculo.'}}
   else if(view==='xl'){h.textContent='Excel de uma playlist';
-    c.innerHTML=`<div class="form"><small>Cria o ficheiro .xlsx para o Prompt de Download, com as colunas Título | Artista | Link YouTube.</small>
+    c.innerHTML=`<div class="form"><small>Cria o ficheiro .xlsx para o Prompt de Download, com as colunas Título | Artista | Link YouTube (pesquisa) | BPM | Compasso | Notas de ritmo. As três últimas ficam vazias, para preencheres.</small>
     <label>Ligação da playlist (Spotify, YouTube, YouTube Music ou Deezer)</label><input class="q" id="xu" placeholder="https://open.spotify.com/playlist/…" autocomplete="off" style="margin:0">
     <button class="btn alt" id="xs" style="margin-top:0">Spotify: músicas de que gostei</button>
     <label>Apple Music ou Shazam: cola aqui as músicas copiadas</label><textarea id="xt" class="q" rows="4" placeholder="Na app Música: abre a playlist, Cmd+A, Cmd+C" style="margin:0;resize:vertical"></textarea>
@@ -671,7 +672,7 @@ function render(){
     <details style="margin-top:16px"><summary style="color:var(--tx2);cursor:pointer">Como ligar cada aplicação</summary><small style="display:block;margin-top:8px;line-height:1.5">
     <b>Spotify</b> (uma vez): em developer.spotify.com › Dashboard cria uma app com a «Web API» e o Redirect URI <b>${esc(spRedir())}</b>, e cola o Client ID em baixo. A conta que cria a app precisa de Spotify Premium (regra do Spotify). Lê as músicas de que gostaste e as tuas playlists; as playlists de outras pessoas o Spotify não deixa ler.<br><br>
     <b>Apple Music</b>: a Apple não deixa ler playlists por ligação. No Mac, na app Música, abre a playlist (ex.: Favoritas), Cmd+A, Cmd+C e cola acima. No iPhone, um Atalho com «Encontrar música» (Playlist é Favoritas) e «Copiar para a área de transferência» faz o mesmo.<br><br>
-    <b>YouTube / YouTube Music</b>: usa a tua chave de API. Ativa também a «YouTube Data API v3» e junta-a à chave. A playlist tem de ser pública ou não listada. Este preenche a coluna Link.<br><br>
+    <b>YouTube / YouTube Music</b>: usa a tua chave de API. Ativa também a «YouTube Data API v3» e junta-a à chave. A playlist tem de ser pública ou não listada. Os links do Excel são os dos próprios vídeos.<br><br>
     <b>Deezer</b>: ligação de uma playlist pública, ou do teu perfil (deezer.com/profile/…) para as favoritas. Não precisa de nada.<br><br>
     <b>Shazam</b> (iPhone):<br>
     1. Instala os dois atalhos com os links «Instalar atalho», em cima.<br>
@@ -714,7 +715,7 @@ function render(){
     ${manual.length?'<button class="btn alt" id="cl">Remover músicas avulsas</button>':''}
     <label style="margin-top:22px">Cópia de segurança</label><small>Guarda num ficheiro as definições, favoritos, playlists, histórico e os tempos de letra que acertaste. Útil antes de remover a app do ecrã principal: o iPhone apaga estes dados.</small>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn alt" id="bks">Guardar cópia</button><button class="btn alt" id="bkl">Repor cópia</button></div>
-    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 63 · músicas do Shazam</small></div>`;
+    <button class="btn alt" data-v="xl" style="justify-self:start;margin-top:22px">Excel de uma playlist</button><button class="btn alt" id="cp" style="justify-self:start">Prompt de Download</button><small style="margin-top:18px">Versão 64 · Excel com links do YouTube</small></div>`;
     updCovStat();offStat();
     $('#dlall').onclick=dlAll;$('#offx').onclick=()=>{if(Object.keys(offl).length||dqOn())offClear();else toast('Não há músicas guardadas')};
     $('#sm').onchange=e=>{cfg.smart=e.target.checked;st.set('cfg',cfg);$('#ens').textContent=cfg.smart?enStat():'';if(cfg.smart)enLoop()};
@@ -737,16 +738,21 @@ function rtf(t){const i=t.indexOf('\\cf0 ');t=t.slice(i>=0?i+5:0);
   return t.replace(/\\\r?\n/g,'\n').replace(/\\par\b ?/g,'\n').replace(/\\'([0-9a-f]{2})/gi,(m,h)=>String.fromCharCode(parseInt(h,16)))
     .replace(/\\u(-?\d+)\??/g,(m,n)=>String.fromCharCode(n<0?+n+65536:+n)).replace(/\\tab ?/g,'\t').replace(/\\[a-z]+-?\d* ?/g,'').replace(/[{}]/g,'')}
 const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[\(\[][^\)\]]*[\)\]]/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
+const YT_VID=/https?:\/\/(?:(?:www|m|music)\.)?(?:youtube\.com\/watch\?(?:\S*&)?v=|youtu\.be\/)[\w-]+[\w&=?%.~-]*/i;
 function parseList(raw){
   if(/^\{\\rtf/.test(raw.trim()))raw=rtf(raw);
   const out=[];let hdr=null;
-  for(const line of raw.split(/\r\n|\n|\r/)){const l=line.replace(/\u0000/g,'');if(!l.trim())continue;
+  for(const line of raw.split(/\r\n|\n|\r/)){let l=line.replace(/\u0000/g,'');if(!l.trim())continue;
+    // um link direto de vídeo na linha vai para `link`, não para o título
+    const lk=(l.match(YT_VID)||[])[0],n0=out.length;
+    if(lk){const r=l.replace(lk,'');if(r.trim())l=r.includes('\t')?r:r.replace(/[\s|–—-]+$/,'')}
     if(l.includes('\t')){const c=l.split('\t').map(x=>x.trim());
       if(/^(nome|name|título|titulo|title)$/i.test(c[0])&&c.some(x=>/^(artista|artist)$/i.test(x))){hdr=c;continue}
-      if(hdr){const a=hdr.findIndex(x=>/^(artista|artist)$/i.test(x));out.push({title:c[0],artist:a>-1?c[a]||'':''});continue}
+      if(hdr){const a=hdr.findIndex(x=>/^(artista|artist)$/i.test(x));out.push({title:c[0],artist:a>-1?c[a]||'':'',...(lk?{link:lk}:{})});continue}
       const ti=c.findIndex((x,i)=>i>0&&/^\d{1,2}:\d{2}(:\d{2})?$/.test(x));
       out.push({title:c[0],artist:ti>0?c[ti+1]||'':c[1]||''})}
-    else{const m=l.split(' - ');out.push(m.length>1?{artist:m[0].trim(),title:m.slice(1).join(' - ').trim()}:{title:l.trim(),artist:''})}}
+    else{const m=l.split(' - ');out.push(m.length>1?{artist:m[0].trim(),title:m.slice(1).join(' - ').trim()}:{title:l.trim(),artist:''})}
+    if(lk&&out.length>n0)out[n0].link=lk}
   return out.filter(t=>t.title)}
 function matchList(tr){
   const idx=songs.map(s=>({s,h:norm((s.fn||'')+' '+s.artist+' '+s.title)}));
@@ -761,10 +767,10 @@ function saveCsv(rows,name){const q=v=>'"'+String(v||'').replace(/"/g,'""')+'"';
   const body=['Título,Artista,Link YouTube (pesquisa)',...rows.map(t=>[q(t.title),q(t.artist),q(ytUrl(t))].join(','))].join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+body],{type:'text/csv;charset=utf-8'}));a.download=name;
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-// ---- Excel a partir de uma playlist (para o Prompt de Download): Título | Artista | Link YouTube (opcional)
+// ---- Excel a partir de uma playlist (para o Prompt de Download)
 const CP1252={128:'€',130:',',131:'f',132:'"',133:'...',134:'+',135:'+',136:'^',137:'%',138:'S',139:'<',140:'OE',142:'Z',145:"'",146:"'",147:'"',148:'"',149:'-',150:'-',151:'-',152:'~',153:'TM',154:'s',155:'>',156:'oe',158:'z',159:'Y'};
 // sem caracteres de controlo: são eles que o Excel mostra como _x0092_, _x0085_, _x009f_…
-const cleanCell=v=>String(v??'').replace(/[\u0080-\u009f]/g,c=>CP1252[c.charCodeAt(0)]||'').replace(/[\u0000-\u001f\u007f￾￿]/g,' ').replace(/\s+/g,' ').trim();
+const cleanCell=v=>String(v??'').replace(/[\u0080-\u009f]/g,c=>CP1252[c.charCodeAt(0)]||'').replace(/[\u0000-\u001f\u007f￾￿]/g,' ').replace(/\p{Cs}/gu,'').replace(/\s+/g,' ').trim();
 const xlName=n=>cleanCell(n).replace(/[\\/:*?"<>|]/g,'-').replace(/\.xlsx$/i,'').trim()||'Favoritas';
 const crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function crc32(u){let c=~0;for(const b of u)c=crcT[(c^b)&255]^(c>>>8);return ~c>>>0}
@@ -784,17 +790,23 @@ async function zipBlobs(files,onp){const enc=new TextEncoder(),parts=[],cen=[];l
   for(const f of files){const n=enc.encode(f.name),crc=crc32(new Uint8Array(await f.blob.arrayBuffer())),[h,c]=zipHead(n.length,crc,f.blob.size,off);
     parts.push(h,n,f.blob);cen.push(c,n);off+=30+n.length+f.blob.size;if(onp)onp(++i/files.length)}
   return new Blob([...parts,...cen,zipEnd(cen,files.length,off)],{type:'application/zip'})}
+const XL_COLS=['Título','Artista','Link YouTube (pesquisa)','BPM','Compasso','Notas de ritmo'];
+const ytSearch=t=>'https://www.youtube.com/results?search_query='+encodeURIComponent((t.artist+' '+t.title).trim()).replace(/%20/g,'+');
 function xlsxFiles(rows){const x=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-  const data=[['Título','Artista','Link YouTube (opcional)'],...rows.map(t=>[t.title,t.artist,t.link||''])];
+  const data=[XL_COLS,...rows.map(t=>[t.title,t.artist,t.link||ytSearch(t)])],R='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   // texto «inline»: um título como 2026-02-04 fica texto e nunca vira data
-  const sheet=H+'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="45" customWidth="1"/><col min="2" max="2" width="35" customWidth="1"/><col min="3" max="3" width="46" customWidth="1"/></cols><sheetData>'
-    +data.map((r,i)=>'<row r="'+(i+1)+'">'+r.map((v,j)=>{v=cleanCell(v);return v?'<c r="'+'ABC'[j]+(i+1)+'" t="inlineStr"'+(i?'':' s="1"')+'><is><t xml:space="preserve">'+x(v)+'</t></is></c>':''}).join('')+'</row>').join('')+'</sheetData></worksheet>';
+  const sheet=H+'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="'+R+'"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'
+    +[45,35,60,8,12,40].map((n,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+n+'" customWidth="1"/>').join('')+'</cols><sheetData>'
+    +data.map((r,i)=>'<row r="'+(i+1)+'">'+r.map((v,j)=>{v=cleanCell(v);return v?'<c r="'+'ABCDEF'[j]+(i+1)+'" t="inlineStr"'+(i&&j===2?' s="1"':'')+'><is><t xml:space="preserve">'+x(v)+'</t></is></c>':''}).join('')+'</row>').join('')+'</sheetData>'
+    +'<hyperlinks>'+rows.map((t,i)=>'<hyperlink ref="C'+(i+2)+'" r:id="rId'+(i+1)+'"/>').join('')+'</hyperlinks></worksheet>';
+  const links=H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    +data.slice(1).map((r,i)=>'<Relationship Id="rId'+(i+1)+'" Type="'+R+'/hyperlink" Target="'+x(cleanCell(r[2])).replace(/"/g,'&quot;')+'" TargetMode="External"/>').join('')+'</Relationships>';
   return [['[Content_Types].xml',H+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
     ['_rels/.rels',H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
     ['xl/workbook.xml',H+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Músicas" sheetId="1" r:id="rId1"/></sheets></workbook>'],
     ['xl/_rels/workbook.xml.rels',H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
-    ['xl/styles.xml',H+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
-    ['xl/worksheets/sheet1.xml',sheet]]}
+    ['xl/styles.xml',H+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><sz val="11"/><color rgb="FF0000FF"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+    ['xl/worksheets/sheet1.xml',sheet],['xl/worksheets/_rels/sheet1.xml.rels',links]]}
 function plSource(u){let m;u=u.trim();
   if(/music\.apple\.com|itunes\.apple\.com/i.test(u))return{k:'am'};
   if(/spotify\.com\/(?:intl-[\w-]+\/)?collection\/tracks/i.test(u))return{k:'spl'};
@@ -1349,7 +1361,7 @@ function toggle(){if(!cur){if(songs.length){shown=songs;play(0)}return}
     if(stuck){retried=false;netTry=0;getSong(cur,true,posT)}else tryPlay()}
   else{if(waitNet)waitNet.stop();wantPlay=false;au.pause()}}
 // Prompt para descarregar músicas de referência com o yt-dlp (botão nas definições)
-const YT_PROMPT="Olá! Quero descarregar músicas de referência para estudar ritmos, usando o yt-dlp.\n\nPASTA E FICHEIRO\n- Pasta no meu Mac: ~/Desktop/Referências Musica  (se não estiver ligada, pede-me acesso)\n- Lista de músicas: [NOME_DO_FICHEIRO].xlsx dentro dessa pasta\n- Colunas: Título | Artista | Link YouTube (opcional)\n- Guarda os MP3 numa subpasta nova: Musicas/[NOME_DA_SUBPASTA]\n\nCOMO FAZER\n1. Corre tudo no shell do meu computador (device_bash). Instala o yt-dlp com\n   \"pip install --user yt-dlp\" se faltar. O ffmpeg já lá está.\n2. Antes de começar, pede logo autorização para apagar na pasta, para o yt-dlp\n   conseguir remover os .webm temporários depois de converter.\n3. Para cada linha: se a coluna Link tiver um link de vídeo direto (watch?v= ou youtu.be),\n   usa-o. Caso contrário, pesquisa \"ytsearch1:Artista Título\".\n   Prefere a versão de estúdio/áudio oficial; evita 'live', 'cover' e 'karaoke'\n   (a não ser que o próprio título do Excel diga \"Ao Vivo\" ou \"Live\").\n   Formato: MP3, melhor qualidade (-x --audio-format mp3 --audio-quality 0 --no-playlist).\n4. Nome de cada ficheiro: \"NNN - Artista - Título.mp3\", com NNN = número da linha.\n   Troca os caracteres proibidos \\ / : * ? \" < > | por \"-\".\n5. Corrige os caracteres estragados do Excel antes de pesquisar:\n   _x0092_ → '   _x0085_ → ...   _x009f_ → Y\n6. Se uma música já existir noutra linha, copia o MP3 em vez de descarregar.\n7. Os processos em segundo plano são parados no fim de cada comando. Por isso, corre\n   por blocos de cerca de 140 segundos, salta o que já existe e retoma onde parou.\n8. Não repitas falhas a meio: guarda-as numa lista para saltar e tenta-as outra vez\n   só no fim. Se voltarem a falhar, tenta uma pesquisa mais simples\n   (só artista principal + título, sem palavrões nem \"(Original Mix)\").\n9. Se um título aparecer como data (ex.: 2026-02-04 00:00:00), não adivinhes:\n   anota-o e pergunta-me.\n10. No fim: apaga os .webm/.part que ficarem (só os que já têm MP3) e escreve\n    falhados.txt na subpasta com as que faltam e o motivo.\n\nRESUMO FINAL\nDiz-me quantas músicas descarregaste do total, quais faltam e porquê, e o tamanho da pasta.\nNão precisas de narrar cada bloco.";
+const YT_PROMPT="Olá! Quero descarregar músicas de referência para estudar ritmos, usando o yt-dlp.\n\nPASTA E FICHEIRO\n- Pasta no meu Mac: ~/Desktop/Referências Musica  (se não estiver ligada, pede-me acesso)\n- Lista de músicas: [NOME_DO_FICHEIRO].xlsx dentro dessa pasta\n- Colunas: Título | Artista | Link YouTube (pesquisa) | BPM | Compasso | Notas de ritmo\n- Guarda os MP3 numa subpasta nova: Musicas/[NOME_DA_SUBPASTA]\n\nCOMO FAZER\n1. Corre tudo no shell do meu computador (device_bash). Instala o yt-dlp com\n   \"pip install --user yt-dlp\" se faltar. O ffmpeg já lá está.\n2. Antes de começar, pede logo autorização para apagar na pasta, para o yt-dlp\n   conseguir remover os .webm temporários depois de converter.\n3. Para cada linha, vê a coluna Link YouTube (pesquisa).\n   Se o link for de pesquisa (results?search_query=), pesquisa tu com ytsearch1; se for um link direto de vídeo (watch?v= ou youtu.be), usa-o. Não mexas nas colunas BPM/Compasso/Notas de ritmo.\n   A pesquisa é \"ytsearch1:Artista Título\".\n   Prefere a versão de estúdio/áudio oficial; evita 'live', 'cover' e 'karaoke'\n   (a não ser que o próprio título do Excel diga \"Ao Vivo\" ou \"Live\").\n   Formato: MP3, melhor qualidade (-x --audio-format mp3 --audio-quality 0 --no-playlist).\n4. Nome de cada ficheiro: \"NNN - Artista - Título.mp3\", com NNN = número da linha.\n   Troca os caracteres proibidos \\ / : * ? \" < > | por \"-\".\n5. Corrige os caracteres estragados do Excel antes de pesquisar:\n   _x0092_ → '   _x0085_ → ...   _x009f_ → Y\n6. Se uma música já existir noutra linha, copia o MP3 em vez de descarregar.\n7. Os processos em segundo plano são parados no fim de cada comando. Por isso, corre\n   por blocos de cerca de 140 segundos, salta o que já existe e retoma onde parou.\n8. Não repitas falhas a meio: guarda-as numa lista para saltar e tenta-as outra vez\n   só no fim. Se voltarem a falhar, tenta uma pesquisa mais simples\n   (só artista principal + título, sem palavrões nem \"(Original Mix)\").\n9. Se um título aparecer como data (ex.: 2026-02-04 00:00:00), não adivinhes:\n   anota-o e pergunta-me.\n10. No fim: apaga os .webm/.part que ficarem (só os que já têm MP3) e escreve\n    falhados.txt na subpasta com as que faltam e o motivo.\n\nRESUMO FINAL\nDiz-me quantas músicas descarregaste do total, quais faltam e porquê, e o tamanho da pasta.\nNão precisas de narrar cada bloco.";
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){}
   const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;opacity:0;top:0';document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);
   let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok}
